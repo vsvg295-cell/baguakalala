@@ -1,0 +1,3503 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>BAILE DO BAGUAL — Batalha ao Vivo</title>
+<style>
+  :root{
+    --neon1:#ff2bd6; --neon2:#19f0ff; --neon3:#ffe14a; --neon4:#7cff4f;
+    --panel:rgba(14,6,34,.80); --line:rgba(255,255,255,.12);
+  }
+  *{box-sizing:border-box}
+  html,body{margin:0;height:100%;overflow:hidden;background:#000;color:#eee;
+    font-family:"Segoe UI",system-ui,-apple-system,Roboto,sans-serif;user-select:none}
+  #app{position:fixed;inset:0;display:flex;align-items:center;justify-content:center;
+    background:radial-gradient(ellipse at center,#1d0742 0%,#07020f 65%,#000 100%)}
+  #viewport{position:relative;overflow:hidden}
+  body.vertical #viewport{box-shadow:0 0 0 1px rgba(255,43,214,.35),0 0 50px rgba(255,43,214,.25)}
+  #viewport canvas{display:block;width:100%;height:100%;cursor:grab;touch-action:none}
+  #viewport canvas:active{cursor:grabbing}
+
+  #ui{position:fixed;inset:0;pointer-events:none;z-index:5}
+  body.clean #ui{display:none}
+  .panel{position:absolute;pointer-events:auto;background:var(--panel);backdrop-filter:blur(10px);
+    -webkit-backdrop-filter:blur(10px);border:1px solid var(--line);border-radius:16px;padding:12px 14px;
+    width:290px;font-size:13px;box-shadow:0 0 22px rgba(25,240,255,.12),inset 0 0 0 1px rgba(255,43,214,.08)}
+  #pLeft{left:14px;top:14px}
+  #pRight{right:14px;top:14px}
+  #pSound{left:14px;bottom:14px}
+  #pEmotes{right:14px;bottom:14px}
+  .panel h2{margin:0 0 10px;font-size:19px;letter-spacing:1px;font-weight:900}
+  .panel h2 b{color:var(--neon1);text-shadow:0 0 12px var(--neon1)}
+  .panel h3{margin:0 0 8px;font-size:14px;letter-spacing:.5px;color:var(--neon2);text-shadow:0 0 10px rgba(25,240,255,.6)}
+  .live{display:inline-block;background:#ff1744;color:#fff;font-size:11px;padding:2px 7px;border-radius:6px;
+    margin-left:6px;vertical-align:middle;animation:blink 1.2s infinite}
+  @keyframes blink{50%{opacity:.45}}
+  label{display:block;margin:6px 0;color:#cfc8ea}
+  label.chk{display:flex;gap:7px;align-items:center;cursor:pointer}
+  input[type=text]{width:100%;background:#0b0620;border:1px solid #3a2a6a;color:#fff;border-radius:9px;
+    padding:7px 9px;font-size:13px;outline:none;margin-top:3px}
+  input[type=text]:focus{border-color:var(--neon2);box-shadow:0 0 8px rgba(25,240,255,.4)}
+  input[type=color]{width:46px;height:26px;border:none;background:none;vertical-align:middle;cursor:pointer}
+  input[type=range]{width:100%;accent-color:var(--neon1)}
+  .row{display:flex;gap:6px;align-items:center;margin:6px 0}
+  .row>*{flex:1}
+  button{font:inherit;color:#fff;background:linear-gradient(180deg,#2b1560,#1a0b3d);border:1px solid #4b2f93;
+    border-radius:10px;padding:7px 8px;cursor:pointer;transition:.12s;white-space:nowrap}
+  button:hover{border-color:var(--neon2);box-shadow:0 0 10px rgba(25,240,255,.45)}
+  button:active{transform:scale(.97)}
+  button.big{width:100%;padding:11px;font-weight:800;font-size:14px;margin:8px 0 4px;
+    background:linear-gradient(90deg,#ff2bd6,#7a2bff);border:none;box-shadow:0 0 16px rgba(255,43,214,.5)}
+  button.danger{background:linear-gradient(90deg,#ff3d3d,#a0124a);border:none;width:100%}
+  button.on{border-color:var(--neon4);box-shadow:0 0 10px rgba(124,255,79,.5)}
+  .hidden{display:none!important}
+  small.hint{display:block;color:#9a90bd;font-size:11px;line-height:1.35;margin:2px 0 6px}
+  .codeBox{text-align:center;background:#0b0620;border:1px dashed #5b3cb0;border-radius:12px;padding:8px;margin:6px 0}
+  .codeBox span{font-size:11px;color:#9a90bd;letter-spacing:1px}
+  #roomCode{font-size:30px;font-weight:900;letter-spacing:6px;color:var(--neon3);
+    text-shadow:0 0 14px rgba(255,225,74,.7);font-family:Consolas,monospace}
+  #netStatus{font-size:12px;color:#bdb3e0}
+  #netStatus.ok{color:var(--neon4)}
+  #netStatus.err{color:#ff6b6b}
+  #playerList{margin-top:6px;max-height:110px;overflow:auto}
+  #appVer{font-size:10px;color:#8d84b0;font-weight:400;margin-left:6px}
+  #diagLog{margin-top:6px;max-height:170px;overflow:auto;background:#07031a;border:1px solid #3a2a6a;border-radius:8px;
+    padding:6px;font:11px/1.4 Consolas,monospace;color:#cfc8ea;user-select:text}
+  #diagLog .w{color:#ffd54a} #diagLog .e{color:#ff6b6b} #diagLog .ok{color:#7cff4f}
+  .pl{display:flex;align-items:center;gap:7px;padding:3px 0;font-size:12.5px}
+  .pl i{width:11px;height:11px;border-radius:50%;box-shadow:0 0 8px currentColor;flex:none}
+  .pl em{color:#8d84b0;font-style:normal}
+  .grid2{display:grid;grid-template-columns:1fr 1fr;gap:6px}
+  .sfx{padding:10px 6px;font-weight:700;display:flex;flex-direction:column;align-items:center;gap:3px}
+  .sfx kbd,.emote kbd{font-family:Consolas,monospace;font-size:10px;color:#cfc8ea;background:#0b0620;
+    border:1px solid #3a2a6a;border-radius:5px;padding:1px 5px}
+  .sfx.hit,.emote.on{background:linear-gradient(90deg,#ff2bd6,#19f0ff);border-color:transparent;color:#000}
+  .file{display:block;text-align:center;border:1px dashed #6b4cd0;border-radius:10px;padding:8px;margin:8px 0 4px;
+    cursor:pointer;color:#fff;font-weight:700}
+  .file:hover{border-color:var(--neon2)}
+  #trackName{font-size:11.5px;color:#b9afdc;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  .bands{margin-top:8px;display:grid;gap:4px}
+  .band{display:flex;align-items:center;gap:8px;font-size:11px;color:#b9afdc}
+  .band span{width:48px}
+  .meter{flex:1;height:7px;background:#0b0620;border-radius:4px;overflow:hidden}
+  .meter div{height:100%;width:0;border-radius:4px}
+  #mBass{background:linear-gradient(90deg,#ff2bd6,#ff5e3a)}
+  #mMid{background:linear-gradient(90deg,#7a2bff,#19f0ff)}
+  #mTre{background:linear-gradient(90deg,#19f0ff,#ffe14a)}
+  #vibe{margin-top:6px;font-size:12px;font-weight:700;color:#cfc8ea}
+  details{margin:6px 0;border:1px solid #3a2a6a;border-radius:10px;padding:4px 8px}
+  summary{cursor:pointer;font-weight:700;color:#e6defc;padding:2px 0}
+  .emote{padding:10px 6px;font-weight:700;display:flex;flex-direction:column;align-items:center;gap:3px}
+  .help{margin-top:8px;font-size:11px;color:#9a90bd;line-height:1.5}
+  .help b{color:#e6defc}
+
+  #toast{position:fixed;left:50%;top:18px;transform:translateX(-50%) translateY(-30px);opacity:0;z-index:30;
+    background:rgba(10,4,26,.92);border:1px solid var(--neon1);border-radius:12px;padding:9px 16px;font-size:14px;
+    box-shadow:0 0 18px rgba(255,43,214,.45);transition:.25s;pointer-events:none;max-width:90vw;text-align:center}
+  #toast.show{opacity:1;transform:translateX(-50%) translateY(0)}
+  #tapTap{position:absolute;left:50%;top:9%;transform:translateX(-50%);z-index:3;pointer-events:none;
+    font-weight:900;font-size:clamp(20px,4.6vh,46px);letter-spacing:2px;color:#fff;white-space:nowrap;
+    padding:.25em .8em;border-radius:999px;background:linear-gradient(90deg,rgba(255,43,214,.85),rgba(255,23,68,.85));
+    box-shadow:0 0 24px rgba(255,43,214,.8),0 0 60px rgba(255,23,68,.45);text-shadow:0 0 10px rgba(0,0,0,.4);
+    animation:tapPulse .9s ease-in-out infinite}
+  #tapTap.off{display:none}
+  #tapTap .hand{display:inline-block;animation:tapHand .45s ease-in-out infinite alternate}
+  @keyframes tapPulse{0%,100%{transform:translateX(-50%) scale(1)}50%{transform:translateX(-50%) scale(1.08)}}
+  @keyframes tapHand{from{transform:translateY(0) rotate(-8deg)}to{transform:translateY(5px) rotate(8deg)}}
+  #unlockMsg{position:fixed;left:50%;top:42%;transform:translate(-50%,-50%);z-index:45;display:none;cursor:pointer;
+    background:rgba(10,4,26,.94);border:2px solid #ffe14a;border-radius:16px;padding:16px 22px;font-size:17px;font-weight:800;
+    color:#fff;text-align:center;box-shadow:0 0 30px rgba(255,225,74,.55);animation:blink 1.2s infinite}
+  #unlockMsg.show{display:block}
+  select{width:100%;background:#0b0620;border:1px solid #3a2a6a;color:#fff;border-radius:8px;padding:5px 6px;font-size:12.5px;margin-top:2px}
+  .skinGrid{display:grid;grid-template-columns:1fr 1fr;gap:4px 8px}
+  .skinGrid label{margin:2px 0;font-size:11.5px}
+  /* cutscene: barras de cinema, títulos, fade (dentro do quadro do jogo → aparece na live) */
+  #cutUI{position:absolute;inset:0;pointer-events:none;z-index:4;display:none}
+  #cutUI.on{display:block}
+  #cutUI .bar{position:absolute;left:0;right:0;height:11%;background:#000}
+  #cutUI .bar.top{top:0} #cutUI .bar.bot{bottom:0}
+  #cutTitle{position:absolute;left:50%;top:22%;transform:translateX(-50%);text-align:center;width:92%;
+    font-weight:900;color:#fff;font-size:clamp(22px,5.2vh,58px);letter-spacing:2px;line-height:1.1;
+    text-shadow:0 0 18px #19f0ff,0 0 40px #ff2bd6,0 4px 0 #000}
+  #cutTitle small{display:block;font-size:.45em;letter-spacing:1px;color:#ffe14a;text-shadow:0 0 12px #ff2bd6,0 2px 0 #000;margin-top:.3em}
+  #cutTitle.pop{animation:cutPop .45s cubic-bezier(.2,1.6,.4,1)}
+  #cutTitle.big{font-size:clamp(30px,8vh,90px);color:#bff4ff;text-shadow:0 0 22px #4fc3ff,0 0 60px #4fc3ff,0 5px 0 #000}
+  @keyframes cutPop{from{transform:translateX(-50%) scale(.3);opacity:0}to{transform:translateX(-50%) scale(1);opacity:1}}
+  #cutFade,#cutFlash{position:absolute;inset:0;opacity:0}
+  #cutFade{background:#000} #cutFlash{background:#fff}
+  #cutSkip{position:absolute;right:10px;bottom:calc(11% + 8px);font-size:11px;color:rgba(255,255,255,.6)}
+  #cleanHint{position:fixed;bottom:10px;left:50%;transform:translateX(-50%);font-size:12px;color:#fff;
+    background:rgba(0,0,0,.55);padding:5px 12px;border-radius:8px;opacity:0;transition:opacity .4s;z-index:20;pointer-events:none}
+  #cleanHint.show{opacity:1}
+
+  #start{position:fixed;inset:0;z-index:40;display:flex;align-items:center;justify-content:center;
+    background:radial-gradient(ellipse at center,rgba(40,8,80,.92),rgba(0,0,0,.96))}
+  #start.gone{display:none}
+  .startCard{text-align:center;max-width:520px;padding:30px}
+  .startCard h1{font-size:54px;margin:0;font-weight:900;letter-spacing:4px;
+    text-shadow:0 0 18px #ff2bd6,0 0 40px #ff2bd6}
+  .startCard h1 span{color:#19f0ff;text-shadow:0 0 18px #19f0ff,0 0 40px #19f0ff}
+  .startCard p{color:#cfc8ea;margin:8px 0 22px}
+  .startCard button{font-size:20px;padding:14px 34px;font-weight:900;border:none;border-radius:14px;
+    background:linear-gradient(90deg,#ff2bd6,#7a2bff,#19f0ff);box-shadow:0 0 30px rgba(255,43,214,.6)}
+  .keys{margin-top:24px;display:grid;grid-template-columns:1fr 1fr;gap:6px 20px;text-align:left;font-size:13px;color:#cfc8ea}
+  .keys kbd{font-family:Consolas,monospace;background:#1a0b3d;border:1px solid #4b2f93;border-radius:5px;padding:1px 6px;color:#fff}
+</style>
+
+<!-- PeerJS (multiplayer P2P) -->
+<script src="https://cdn.jsdelivr.net/npm/peerjs@1.5.4/dist/peerjs.min.js"></script>
+<!-- Three.js via import map -->
+<script type="importmap">
+{
+  "imports": {
+    "three": "https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js",
+    "three/addons/": "https://cdn.jsdelivr.net/npm/three@0.160.0/examples/jsm/"
+  }
+}
+</script>
+</head>
+<body class="vertical">
+
+<div id="app">
+  <div id="viewport"><canvas id="c"></canvas><div id="tapTap"><span class="hand">👆</span> <span id="tapTapText">TAP TAP NA TELINHA</span> <span class="hand">❤️</span></div>
+    <div id="cutUI"><div class="bar top"></div><div class="bar bot"></div><div id="cutTitle"></div><div id="cutFlash"></div><div id="cutFade"></div><div id="cutSkip">K ou Esc — pular</div></div></div>
+</div>
+
+<div id="ui">
+  <!-- PALCO / TELÃO -->
+  <div class="panel" id="pLeft">
+    <h2>BAILE DO <b>BAGUAL</b><span class="live">● LIVE</span></h2>
+    <div class="row">
+      <label style="flex:3;margin:0">Seu nome<input type="text" id="inName" maxlength="16"></label>
+      <label style="flex:1;margin:0">Cor<br><input type="color" id="inColor"></label>
+    </div>
+    <details>
+      <summary>✏️ Textos do cenário</summary>
+      <label>Placa acima do telão<input type="text" id="inSign" maxlength="24"></label>
+      <label>Título do telão<input type="text" id="inScreenTitle" maxlength="24"></label>
+      <label>Subtítulo do telão<input type="text" id="inScreenSub" maxlength="40"></label>
+      <label>Aviso na tela<input type="text" id="inTapTap" maxlength="30"></label>
+      <label class="chk"><input type="checkbox" id="chkTapTap" checked> Mostrar aviso (tecla T)</label>
+    </details>
+    <button class="big" id="btnShare">📺 Compartilhar Tela no Telão</button>
+    <button class="danger hidden" id="btnStopShare">⏹ Parar compartilhamento</button>
+    <details>
+      <summary>👕 Skin do personagem</summary>
+      <div class="skinGrid">
+        <label>Pele<select id="skTone"></select></label>
+        <label>Cabelo<select id="skHair"></select></label>
+        <label>Cor do cabelo<select id="skHc"></select></label>
+        <label>Roupa<select id="skTop"></select></label>
+        <label>Óculos<select id="skGl"></select></label>
+        <label class="chk" style="margin-top:16px"><input type="checkbox" id="skCh"> Corrente</label>
+      </div>
+      <button id="btnSkinRandom" style="width:100%;margin-top:4px">🎲 Skin aleatória</button>
+    </details>
+    <details>
+      <summary>🎬 Cutscene de batalha</summary>
+      <label>Nome do adversário<input type="text" id="inVillain" maxlength="18"></label>
+      <label>Nome do golpe final<input type="text" id="inAttack" maxlength="18"></label>
+      <small class="hint">Compartilhe a tela mostrando o adversário: a cara dele no vídeo vira o rosto do inimigo.</small>
+      <button class="big" id="btnCutscene" style="margin:4px 0 0">🎬 Iniciar batalha (K)</button>
+    </details>
+    <label class="chk"><input type="checkbox" id="chkMonitor"> Tocar o áudio da tela pelo jogo</label>
+    <small class="hint">Deixe desmarcado se o som já toca no seu PC (evita eco). O telão e as luzes reagem ao áudio do mesmo jeito, e seu amigo recebe o som.</small>
+    <label>Volume do áudio da tela<input type="range" id="volScreen" min="0" max="1.5" step="0.01" value="1"></label>
+    <div class="row">
+      <button id="btnVertical" title="Tecla P">📱 9:16</button>
+      <button id="btnCam" title="Tecla G">🎥 Câmera</button>
+      <button id="btnBloom" title="Tecla B" class="on">✨ Brilho</button>
+    </div>
+  </div>
+
+  <!-- SALA -->
+  <div class="panel" id="pRight">
+    <h3>🌐 Sala Multiplayer<span id="appVer"></span></h3>
+    <div id="netStatus">Conectando ao servidor…</div>
+    <div class="codeBox"><span>CÓDIGO DA SALA</span><div id="roomCode">------</div></div>
+    <div class="row">
+      <button id="btnCopyCode">📋 Copiar código</button>
+      <button id="btnCopyLink">🔗 Copiar link</button>
+    </div>
+    <div class="row">
+      <input type="text" id="inJoin" placeholder="Código do amigo" maxlength="8" style="flex:2;margin:0">
+      <button id="btnJoin">Entrar</button>
+    </div>
+    <label class="chk"><input type="checkbox" id="chkSyncFx" checked> Sincronizar efeitos sonoros na sala</label>
+    <div id="playerList"></div>
+    <div class="row">
+      <button id="btnTestMedia" title="Manda um vídeo colorido com bipes para o amigo, sem precisar compartilhar a tela">🧪 Testar envio</button>
+      <button id="btnDiag">🩺 Diagnóstico</button>
+    </div>
+    <div id="diagBox" class="hidden"><div id="diagLog"></div></div>
+  </div>
+
+  <!-- MESA DE SOM -->
+  <div class="panel" id="pSound">
+    <h3>🎛️ Mesa de Som</h3>
+    <div class="grid2">
+      <button class="sfx" data-sfx="0">📯 Buzina<kbd>Z · F1</kbd></button>
+      <button class="sfx" data-sfx="1">👏 Aplausos<kbd>X · F2</kbd></button>
+      <button class="sfx" data-sfx="2">🔊 Grave<kbd>C · F3</kbd></button>
+      <button class="sfx" data-sfx="3">🏆 Vitória<kbd>V · F4</kbd></button>
+    </div>
+    <label class="file">🎵 Carregar MP3 do PC<input type="file" id="inMp3" accept="audio/*" hidden></label>
+    <div id="trackName">Nenhuma música carregada</div>
+    <div class="row">
+      <button id="btnPlay">▶️ Tocar</button>
+      <button id="btnStopMusic">⏹ Parar</button>
+      <label class="chk" style="flex:.8;margin:0"><input type="checkbox" id="chkLoop" checked>Loop</label>
+    </div>
+    <label>Volume da música<input type="range" id="volMusic" min="0" max="1.5" step="0.01" value="0.9"></label>
+    <label>Volume dos efeitos<input type="range" id="volSfx" min="0" max="1.5" step="0.01" value="0.9"></label>
+    <div class="bands">
+      <div class="band"><span>Graves</span><div class="meter"><div id="mBass"></div></div></div>
+      <div class="band"><span>Médios</span><div class="meter"><div id="mMid"></div></div></div>
+      <div class="band"><span>Agudos</span><div class="meter"><div id="mTre"></div></div></div>
+    </div>
+    <div id="vibe">🌙 Modo ambiente (sem música)</div>
+  </div>
+
+  <!-- EMOTES -->
+  <div class="panel" id="pEmotes">
+    <h3>💃 Danças</h3>
+    <div class="grid2">
+      <button class="emote" data-emote="1">🕺 Passinho<kbd>1</kbd></button>
+      <button class="emote" data-emote="2">🙌 Mãos pro Alto<kbd>2</kbd></button>
+      <button class="emote" data-emote="3">🌪️ Giro Tornado<kbd>3</kbd></button>
+      <button class="emote" data-emote="4">🤖 Robô<kbd>4</kbd></button>
+    </div>
+    <div class="help">
+      <b>WASD</b> andar · <b>Shift</b> correr · <b>Espaço</b> pular<br>
+      <b>Arrastar mouse</b> gira a câmera · <b>Roda</b> zoom<br>
+      <b>G</b> modo de câmera · <b>P</b> 9:16 · <b>B</b> brilho<br>
+      <b>R</b> voltar ao palco · <b>H</b> esconder interface<br>
+      <b>T</b> liga/desliga o aviso TAP TAP · <b>K</b> cutscene
+    </div>
+  </div>
+</div>
+
+<div id="toast"></div>
+<div id="unlockMsg">👆 Clique em qualquer lugar para liberar o telão e o som</div>
+<div id="cleanHint">Interface oculta — aperte <b>H</b> para mostrar</div>
+
+<div id="start">
+  <div class="startCard">
+    <h1>BAILE DO <span>BAGUAL</span></h1>
+    <p>Palco • Telão gigante • Pista neon • Multiplayer • Mesa de som</p>
+    <button id="btnStart">ENTRAR NO BAILE 🎉</button>
+    <div class="keys">
+      <div><kbd>W A S D</kbd> andar</div><div><kbd>Espaço</kbd> pular</div>
+      <div><kbd>1</kbd>–<kbd>4</kbd> danças</div><div><kbd>Z X C V</kbd> / <kbd>F1–F4</kbd> efeitos</div>
+      <div><kbd>Mouse</kbd> arrastar = câmera</div><div><kbd>H</kbd> esconder interface</div>
+      <div><kbd>G</kbd> câmera de show</div><div><kbd>P</kbd> vertical 9:16</div>
+    </div>
+  </div>
+</div>
+
+<script type="module">
+import * as THREE from 'three';
+import { EffectComposer } from 'three/addons/postprocessing/EffectComposer.js';
+import { RenderPass } from 'three/addons/postprocessing/RenderPass.js';
+import { UnrealBloomPass } from 'three/addons/postprocessing/UnrealBloomPass.js';
+import { OutputPass } from 'three/addons/postprocessing/OutputPass.js';
+import { ShaderPass } from 'three/addons/postprocessing/ShaderPass.js';
+
+/* =====================================================================
+   UTILITÁRIOS
+   ===================================================================== */
+const $ = (id) => document.getElementById(id);
+const V3 = THREE.Vector3;
+const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
+const lerp = (a, b, t) => a + (b - a) * t;
+const damp = (a, b, l, dt) => lerp(a, b, 1 - Math.exp(-l * dt));
+const TAU = Math.PI * 2;
+function wrapAngle(a){ return ((a + Math.PI) % TAU + TAU) % TAU - Math.PI; }
+function angleDamp(a, b, l, dt){ return a + wrapAngle(b - a) * (1 - Math.exp(-l * dt)); }
+const r2 = (v) => Math.round(v * 100) / 100;
+const hash = (i, j, k) => { const s = Math.sin(i * 12.9898 + j * 78.233 + k * 37.719) * 43758.5453; return s - Math.floor(s); };
+const esc = (s) => String(s).replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const validColor = (c) => /^#[0-9a-f]{6}$/i.test(c) ? c : '#19f0ff';
+
+let toastTimer;
+function toast(msg, ms = 2800){
+  const el = $('toast'); el.textContent = msg; el.classList.add('show');
+  clearTimeout(toastTimer); toastTimer = setTimeout(() => el.classList.remove('show'), ms);
+}
+const store = {
+  get(k, d){ try{ const v = localStorage.getItem('baile3d_' + k); return v === null ? d : v; }catch{ return d; } },
+  set(k, v){ try{ localStorage.setItem('baile3d_' + k, v); }catch{} }
+};
+
+let myName = store.get('name', 'MC ' + Math.floor(Math.random() * 900 + 100));
+let myColor = validColor(store.get('color', '#ff2bd6'));
+$('inName').value = myName;
+$('inColor').value = myColor;
+let signText = store.get('signText', 'TROPA DO BAGUAL');
+let screenTitle = store.get('screenTitle', 'BAILE DO BAGUAL');
+let screenSub = store.get('screenSub', '● AO VIVO • BATALHA');
+$('inSign').value = signText;
+$('inScreenTitle').value = screenTitle;
+$('inScreenSub').value = screenSub;
+let tapText = store.get('tapText', 'TAP TAP NA TELINHA');
+let tapOn = store.get('tapOn', '1') === '1';
+$('inTapTap').value = tapText;
+$('tapTapText').textContent = tapText;
+$('chkTapTap').checked = tapOn;
+$('tapTap').classList.toggle('off', !tapOn);
+function setTapTap(on){
+  tapOn = on; $('chkTapTap').checked = on; $('tapTap').classList.toggle('off', !on); store.set('tapOn', on ? '1' : '0');
+}
+
+/* =====================================================================
+   RENDERER / CENA / PÓS-PROCESSAMENTO
+   ===================================================================== */
+const canvas = $('c');
+const viewport = $('viewport');
+const renderer = new THREE.WebGLRenderer({ canvas, antialias: true, powerPreference: 'high-performance' });
+renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
+renderer.toneMapping = THREE.NoToneMapping; // cores fiéis no telão
+renderer.shadowMap.enabled = true;
+renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+
+const scene = new THREE.Scene();
+scene.background = new THREE.Color(0x05010f);
+scene.fog = new THREE.FogExp2(0x0b0326, 0.014);
+
+const camera = new THREE.PerspectiveCamera(65, 9 / 16, 0.1, 900);
+
+const composer = new EffectComposer(renderer);
+composer.addPass(new RenderPass(scene, camera));
+const bloomPass = new UnrealBloomPass(new THREE.Vector2(512, 512), 0.6, 0.45, 1.0); // só o que passa de 1.0 brilha
+composer.addPass(bloomPass);
+/* Compressor de realces: abaixo do joelho nada muda (telão fica fiel);
+   acima, comprime suave mantendo o tom da cor — acaba com o "branco estourado". */
+const highlightPass = new ShaderPass({
+  uniforms: { tDiffuse: { value: null }, knee: { value: 0.82 } },
+  vertexShader: 'varying vec2 vUv; void main(){ vUv = uv; gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0); }',
+  fragmentShader: `uniform sampler2D tDiffuse; uniform float knee; varying vec2 vUv;
+    void main(){
+      vec4 c = texture2D(tDiffuse, vUv);
+      float m = max(max(c.r, c.g), c.b);
+      if (m > knee){
+        float range = 1.0 - knee;
+        float nm = knee + range * (1.0 - exp(-(m - knee) / range));
+        c.rgb *= nm / m;
+      }
+      gl_FragColor = c;
+    }`
+});
+composer.addPass(highlightPass);
+composer.addPass(new OutputPass());
+let bloomOn = true;
+
+let vertical = true;
+function resize(){
+  const W = window.innerWidth, H = window.innerHeight;
+  let w = W, h = H;
+  if (vertical){
+    h = H; w = Math.round(h * 9 / 16);
+    if (w > W){ w = W; h = Math.round(w * 16 / 9); }
+  }
+  viewport.style.width = w + 'px';
+  viewport.style.height = h + 'px';
+  renderer.setSize(w, h, false);
+  composer.setSize(w, h);
+  camera.aspect = w / h;
+  camera.fov = vertical ? 68 : 55;
+  camera.updateProjectionMatrix();
+  document.body.classList.toggle('vertical', vertical);
+  $('btnVertical').classList.toggle('on', vertical);
+}
+window.addEventListener('resize', resize);
+
+/* Material neon (cor HDR > 1 para o bloom pegar) */
+const neonMats = [];
+function neon(hex, k = 2.2, pulse = true){
+  k *= 0.72;   // neon menos estourado
+  const base = new THREE.Color(hex);
+  const m = new THREE.MeshBasicMaterial({ color: base.clone().multiplyScalar(k) });
+  m.userData = { base, k, pulse };
+  neonMats.push(m);
+  return m;
+}
+function additiveMat(color, opacity, alphaMap = null){
+  return new THREE.MeshBasicMaterial({
+    color, transparent: true, opacity, blending: THREE.AdditiveBlending,
+    depthWrite: false, side: THREE.DoubleSide, alphaMap
+  });
+}
+/* geometrias de caixa reutilizadas (mesma medida = mesma geometria na GPU) */
+const _boxGeo = new Map();
+function boxGeo(w, h, d){
+  const k = w + '|' + h + '|' + d;
+  let g = _boxGeo.get(k);
+  if (!g){ g = new THREE.BoxGeometry(w, h, d); _boxGeo.set(k, g); }
+  return g;
+}
+function makeBox(w, h, d, mat, x, y, z, parent = scene){
+  const m = new THREE.Mesh(boxGeo(w, h, d), mat);
+  m.position.set(x, y, z); parent.add(m); return m;
+}
+/* textura radial suave (sombras, brilhos) — criada uma vez */
+const radialTex = (() => {
+  const c = document.createElement('canvas'); c.width = c.height = 128;
+  const g = c.getContext('2d'); const gr = g.createRadialGradient(64, 64, 0, 64, 64, 64);
+  gr.addColorStop(0, 'rgba(255,255,255,1)'); gr.addColorStop(0.5, 'rgba(255,255,255,.45)'); gr.addColorStop(1, 'rgba(255,255,255,0)');
+  g.fillStyle = gr; g.fillRect(0, 0, 128, 128);
+  return new THREE.CanvasTexture(c);
+})();
+
+/* Textura de degradê para feixes de luz (forte no topo, some na base) */
+const beamAlpha = (() => {
+  const c = document.createElement('canvas'); c.width = 4; c.height = 128;
+  const g = c.getContext('2d'); const gr = g.createLinearGradient(0, 0, 0, 128);
+  gr.addColorStop(0, '#fff'); gr.addColorStop(0.5, '#555'); gr.addColorStop(1, '#000');
+  g.fillStyle = gr; g.fillRect(0, 0, 4, 128);
+  return new THREE.CanvasTexture(c);
+})();
+
+/* =====================================================================
+   ILUMINAÇÃO BASE
+   ===================================================================== */
+const hemi = new THREE.HemisphereLight(0x9a7cff, 0x1a0b2e, 0.85);
+scene.add(hemi);
+const keyLight = new THREE.SpotLight(0xfff4e8, 24, 70, Math.PI / 5, 0.6, 1);
+keyLight.position.set(0, 20, 6);
+keyLight.target.position.set(0, 1, -8);
+keyLight.castShadow = true;
+keyLight.shadow.mapSize.set(1024, 1024);
+keyLight.shadow.camera.near = 4; keyLight.shadow.camera.far = 60;
+keyLight.shadow.bias = -0.0004;
+scene.add(keyLight, keyLight.target);
+const floorFill = new THREE.PointLight(0xff2bd6, 10, 40, 1);
+floorFill.position.set(0, 6, 8);
+scene.add(floorFill);
+
+/* =====================================================================
+   CENÁRIO: CHÃO, PALCO, RAMPA
+   ===================================================================== */
+const ground = new THREE.Mesh(new THREE.PlaneGeometry(240, 240),
+  new THREE.MeshStandardMaterial({ color: 0x0c0822, roughness: 0.35, metalness: 0.55 }));
+ground.rotation.x = -Math.PI / 2; ground.receiveShadow = true; scene.add(ground);
+const grid = new THREE.GridHelper(240, 120, 0x6a22c8, 0x2a1258);
+grid.position.y = 0.01; grid.material.transparent = true; grid.material.opacity = 0.35; scene.add(grid);
+
+const stageMat = new THREE.MeshStandardMaterial({ color: 0x150c2e, roughness: 0.22, metalness: 0.75 });
+const stage = makeBox(26, 1, 10, stageMat, 0, 0.5, -10);
+stage.receiveShadow = true;
+// degraus (rampa física z -5 → -3)
+for (let i = 0; i < 4; i++){
+  const h = 1 - i * 0.25;
+  const st = makeBox(26, h, 0.5, stageMat, 0, h / 2, -4.75 + i * 0.5);
+  st.receiveShadow = true;
+  makeBox(26, 0.05, 0.05, neon(i % 2 ? 0x19f0ff : 0xff2bd6, 2.4), 0, h, -4.5 + i * 0.5);
+}
+// bordas neon do palco
+makeBox(0.08, 0.08, 10, neon(0x19f0ff, 2.6), 13, 1, -10);
+makeBox(0.08, 0.08, 10, neon(0x19f0ff, 2.6), -13, 1, -10);
+// anel central no palco
+const ring = new THREE.Mesh(new THREE.RingGeometry(3.2, 3.4, 64), neon(0xff2bd6, 2.6));
+ring.rotation.x = -Math.PI / 2; ring.position.set(0, 1.02, -9); scene.add(ring);
+const ring2 = new THREE.Mesh(new THREE.RingGeometry(1.6, 1.7, 48), neon(0x19f0ff, 2.6));
+ring2.rotation.x = -Math.PI / 2; ring2.position.set(0, 1.02, -9); scene.add(ring2);
+
+/* Altura do chão (física) */
+function groundHeight(x, z){
+  if (x >= -13 && x <= 13){
+    if (z >= -15.5 && z <= -5) return 1;
+    if (z > -5 && z < -3) return (-3 - z) / 2;
+  }
+  if (x >= -12 && x <= 12 && z >= -2 && z <= 18) return 0.12;
+  return 0;
+}
+
+/* =====================================================================
+   TELÃO GIGANTE
+   ===================================================================== */
+const SCR = { w: 19.2, h: 10.8, y: 7.8, z: -15.35 };
+makeBox(20.8, 12.4, 0.8, new THREE.MeshStandardMaterial({ color: 0x07050f, roughness: 0.5, metalness: 0.6 }), 0, SCR.y, -15.8);
+{
+  const t = 0.16, zz = -15.36, W = 20.6, H = 12.2;
+  const c1 = neon(0xff2bd6, 2.6), c2 = neon(0x19f0ff, 2.6);
+  makeBox(W, t, t, c1, 0, SCR.y + H / 2, zz);
+  makeBox(W, t, t, c1, 0, SCR.y - H / 2, zz);
+  makeBox(t, H, t, c2, -W / 2, SCR.y, zz);
+  makeBox(t, H, t, c2, W / 2, SCR.y, zz);
+}
+// tela de espera (canvas animado)
+const idleCanvas = document.createElement('canvas');
+idleCanvas.width = 1024; idleCanvas.height = 576;
+const ictx = idleCanvas.getContext('2d');
+const idleTex = new THREE.CanvasTexture(idleCanvas);
+idleTex.colorSpace = THREE.SRGBColorSpace;
+const screenMat = new THREE.MeshBasicMaterial({ map: idleTex, fog: false, toneMapped: false });
+screenMat.color.setScalar(0.88); // abaixo do limiar do bloom: o telão fica nítido
+let screenFade = 1; // 0→1: fade-in do telão ao trocar a imagem
+const screenMesh = new THREE.Mesh(new THREE.PlaneGeometry(1, 1), screenMat);
+screenMesh.position.set(0, SCR.y, SCR.z);
+screenMesh.scale.set(SCR.w, SCR.h, 1);
+scene.add(screenMesh);
+// luz que "vaza" do telão
+const screenLight = new THREE.PointLight(0x8866ff, 14, 32, 1);
+screenLight.position.set(0, 6.5, -12);
+scene.add(screenLight);
+
+// letreiro acima do telão
+function makeSign(text, w, h, color){
+  const c = document.createElement('canvas'); c.width = 1024; c.height = 160;
+  const g = c.getContext('2d');
+  const tex = new THREE.CanvasTexture(c); tex.colorSpace = THREE.SRGBColorSpace;
+  function draw(txt){
+    g.clearRect(0, 0, 1024, 160);
+    g.font = '900 110px "Segoe UI", sans-serif'; g.textAlign = 'center'; g.textBaseline = 'middle';
+    g.shadowColor = color; g.shadowBlur = 30; g.fillStyle = color;
+    g.fillText(txt, 512, 84, 990); g.shadowBlur = 10; g.fillStyle = '#fff'; g.fillText(txt, 512, 84, 990);
+    tex.needsUpdate = true;
+  }
+  draw(text);
+  const m = new THREE.MeshBasicMaterial({ map: tex, transparent: true, depthWrite: false });
+  m.color.setScalar(1.6);
+  const mesh = new THREE.Mesh(new THREE.PlaneGeometry(w, h), m);
+  mesh.userData.setText = draw;
+  return mesh;
+}
+const sign = makeSign(signText, 15, 2.35, '#ff2bd6');
+sign.position.set(0, 15.3, -15.6); scene.add(sign);
+
+/* ---------- IDENTIDADE "TROPA DO BAGUAL": emblema da ferradura ---------- */
+function drawEmblem(g, cx, cy, sz, glow = '#ff2bd6'){
+  g.save(); g.translate(cx, cy);
+  g.lineCap = 'round'; g.shadowColor = glow; g.shadowBlur = sz * 0.22;
+  g.strokeStyle = '#f5c542'; g.lineWidth = sz * 0.15;
+  g.beginPath(); g.arc(0, 0, sz * 0.36, Math.PI * 0.78, Math.PI * 2.22); g.stroke();       // ferradura
+  g.shadowBlur = 0; g.fillStyle = '#7a5410';
+  for (const a of [1.0, 1.27, 1.73, 2.0]){ g.beginPath(); g.arc(Math.cos(a * Math.PI) * sz * 0.36, Math.sin(a * Math.PI) * sz * 0.36, sz * 0.025, 0, TAU); g.fill(); }
+  g.fillStyle = '#f5c542';
+  for (const sx of [-1, 1]) g.fillRect(sx * sz * 0.3 - sz * 0.06, sz * 0.2, sz * 0.12, sz * 0.07);  // pontas
+  g.font = `900 ${Math.round(sz * 0.3)}px "Segoe UI", sans-serif`; g.textAlign = 'center'; g.textBaseline = 'middle';
+  g.shadowColor = glow; g.shadowBlur = sz * 0.12; g.fillStyle = '#ffffff';
+  g.fillText('TDB', 0, sz * 0.02);
+  g.restore();
+}
+function canvasTex(w, h, draw){
+  const c = document.createElement('canvas'); c.width = w; c.height = h;
+  const tex = new THREE.CanvasTexture(c); tex.colorSpace = THREE.SRGBColorSpace;
+  const redraw = () => { draw(c.getContext('2d'), w, h); tex.needsUpdate = true; };
+  redraw(); tex.userData.redraw = redraw;
+  return tex;
+}
+// emblema pintado no centro do palco
+{
+  const tex = canvasTex(256, 256, (g) => { g.clearRect(0, 0, 256, 256); drawEmblem(g, 128, 120, 230); });
+  const m = new THREE.MeshBasicMaterial({ map: tex, transparent: true, depthWrite: false });
+  m.color.setScalar(0.9);
+  const decal = new THREE.Mesh(new THREE.PlaneGeometry(3, 3), m);
+  decal.rotation.x = -Math.PI / 2; decal.position.set(0, 1.012, -9); scene.add(decal);
+}
+// banners verticais nas torres da frente do palco
+const bannerTex = canvasTex(256, 640, (g, w, h) => {
+  const gr = g.createLinearGradient(0, 0, 0, h); gr.addColorStop(0, '#2a0838'); gr.addColorStop(1, '#07020f');
+  g.fillStyle = gr; g.fillRect(0, 0, w, h);
+  g.strokeStyle = '#f5c542'; g.lineWidth = 6; g.strokeRect(10, 10, w - 20, h - 20);
+  drawEmblem(g, 128, 150, 200);
+  const words = (signText || 'TROPA DO BAGUAL').toUpperCase().split(/\s+/).slice(0, 4);
+  g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillStyle = '#fff'; g.shadowColor = '#ff2bd6'; g.shadowBlur = 16;
+  words.forEach((wd, i) => { g.font = '900 52px "Segoe UI", sans-serif'; g.fillText(wd, 128, 300 + i * 66, 220); });
+  g.shadowBlur = 0; g.fillStyle = '#ff1744'; g.beginPath(); g.arc(78, 590, 9, 0, TAU); g.fill();
+  g.fillStyle = '#fff'; g.font = '700 26px "Segoe UI", sans-serif'; g.fillText('AO VIVO', 140, 591);
+});
+{
+  const m = new THREE.MeshBasicMaterial({ map: bannerTex, side: THREE.DoubleSide });
+  m.color.setScalar(0.85);
+  for (const x of [-15, 15]){
+    const b = new THREE.Mesh(new THREE.PlaneGeometry(2.4, 6), m);
+    b.position.set(x, 9.6, -7.62); scene.add(b);
+  }
+}
+
+/* =====================================================================
+   TRELIÇAS + MOVING HEADS (spots com feixe visível)
+   ===================================================================== */
+const trussMat = new THREE.MeshStandardMaterial({ color: 0x8a8aa0, roughness: 0.35, metalness: 0.85 });
+const OBSTACLES_EXTRA = [];
+/* Treliça de verdade: 4 tubos + diagonais. Todas as barras do mapa num único InstancedMesh. */
+const trussBars = [];
+function trussSpan(ax, ay, az, bx, by, bz, size = 0.5){
+  const a = new V3(ax, ay, az), b = new V3(bx, by, bz), dir = b.clone().sub(a);
+  const L = dir.length(); dir.normalize();
+  const up = Math.abs(dir.y) < 0.9 ? new V3(0, 1, 0) : new V3(1, 0, 0);
+  const u = new V3().crossVectors(dir, up).normalize().multiplyScalar(size / 2);
+  const v = new V3().crossVectors(u, dir).normalize().multiplyScalar(size / 2);
+  const corners = [u.clone().add(v), u.clone().sub(v), u.clone().negate().sub(v), u.clone().negate().add(v)];
+  for (const c of corners) trussBars.push([a.clone().add(c), b.clone().add(c), 0.045]);
+  const n = Math.max(1, Math.round(L / size));
+  for (let k = 0; k < n; k++){
+    const p0 = a.clone().addScaledVector(dir, L * k / n), p1 = a.clone().addScaledVector(dir, L * (k + 1) / n);
+    for (let ci = 0; ci < 4; ci++){
+      const c0 = corners[ci], c1 = corners[(ci + 1) % 4];
+      trussBars.push(k % 2 ? [p0.clone().add(c0), p1.clone().add(c1), 0.022] : [p0.clone().add(c1), p1.clone().add(c0), 0.022]);
+    }
+  }
+}
+// palco: torres da frente e de trás + teto
+for (const x of [-15, 15]){
+  trussSpan(x, 0, -8, x, 14.25, -8);
+  trussSpan(x, 0, -16.8, x, 14.25, -16.8);
+  trussSpan(x, 14, -16.8, x, 14, -8);
+  makeBox(0.9, 0.06, 0.9, trussMat, x, 0.03, -8); makeBox(0.9, 0.06, 0.9, trussMat, x, 0.03, -16.8);
+}
+trussSpan(-15, 14, -8, 15, 14, -8);
+trussSpan(-15, 14, -16.8, 15, 14, -16.8);
+trussSpan(-15, 14, -12.4, 15, 14, -12.4);
+// pista: pórtico de luz
+for (const x of [-13.5, 13.5]){
+  trussSpan(x, 0, 9, x, 13.25, 9);
+  makeBox(0.9, 0.06, 0.9, trussMat, x, 0.03, 9);
+  OBSTACLES_EXTRA.push({ x0: x - 0.5, x1: x + 0.5, z0: 8.5, z1: 9.5 });
+}
+trussSpan(-13.5, 13, 9, 13.5, 13, 9);
+{
+  const geo = new THREE.CylinderGeometry(1, 1, 1, 6, 1);
+  const mesh = new THREE.InstancedMesh(geo, trussMat, trussBars.length);
+  const dm = new THREE.Object3D(), Y = new V3(0, 1, 0), d = new V3();
+  trussBars.forEach(([p, q, r], i) => {
+    d.subVectors(q, p); const len = d.length();
+    dm.position.copy(p).add(q).multiplyScalar(0.5);
+    dm.quaternion.setFromUnitVectors(Y, d.normalize());
+    dm.scale.set(r, len, r); dm.updateMatrix(); mesh.setMatrixAt(i, dm.matrix);
+  });
+  mesh.frustumCulled = false;
+  scene.add(mesh);
+}
+
+const movers = [];
+function addMover(x, y, z, idx){
+  const g = new THREE.Group(); g.position.set(x, y, z); scene.add(g);
+  makeBox(0.6, 0.5, 0.6, new THREE.MeshStandardMaterial({ color: 0x111111, metalness: 0.8, roughness: 0.3 }), 0, 0.1, 0, g);
+  const lens = new THREE.Mesh(new THREE.CircleGeometry(0.24, 16), neon(0xffffff, 2.5, false));
+  lens.rotation.x = Math.PI / 2; lens.position.y = -0.16; g.add(lens);
+  const len = 17;
+  const cone = new THREE.ConeGeometry(2.4, len, 24, 1, true); cone.translate(0, -len / 2, 0);
+  const beamMat = additiveMat(0xffffff, 0.06, beamAlpha);
+  const beam = new THREE.Mesh(cone, beamMat); g.add(beam);
+  const spot = new THREE.SpotLight(0xffffff, 20, 45, 0.24, 0.5, 1);
+  g.add(spot); const tgt = new THREE.Object3D(); tgt.position.set(0, -10, 0); g.add(tgt); spot.target = tgt;
+  movers.push({ g, spot, beamMat, lensMat: lens.material, ph: idx * 1.37, sp: 0.6 + (idx % 3) * 0.15 });
+}
+[-10, -3.5, 3.5, 10].forEach((x, i) => addMover(x, 13.6, -8, i));
+[-8, 0, 8].forEach((x, i) => addMover(x, 12.6, 9, i + 4));
+
+/* =====================================================================
+   LASERS
+   ===================================================================== */
+const lasers = [];
+{
+  const geo = new THREE.CylinderGeometry(0.035, 0.035, 45, 6, 1, true); geo.translate(0, -22.5, 0);
+  const cols = [0x00ff66, 0xff2244, 0x19f0ff, 0x00ff66, 0xff2244, 0x19f0ff];
+  for (let i = 0; i < 6; i++){
+    const g = new THREE.Group(); g.position.set(-11 + i * 4.4, 13.5, -7.4); scene.add(g);
+    const m = additiveMat(new THREE.Color(cols[i]).multiplyScalar(1.6), 0);
+    const l = new THREE.Mesh(geo, m); g.add(l);
+    lasers.push({ g, m, ph: i * 0.9 });
+  }
+}
+let laserBoost = 0;
+
+/* =====================================================================
+   PISTA DE DANÇA QUADRICULADA (InstancedMesh)
+   ===================================================================== */
+const COLS = 12, ROWS = 10;
+const floorBase = makeBox(24.4, 0.06, 20.4, new THREE.MeshStandardMaterial({ color: 0x050308, roughness: 0.8 }), 0, 0.03, 8);
+floorBase.receiveShadow = true;
+const tileMat = new THREE.MeshBasicMaterial({ color: 0xffffff });
+const tiles = new THREE.InstancedMesh(new THREE.BoxGeometry(1.88, 0.1, 1.88), tileMat, COLS * ROWS);
+{
+  const d = new THREE.Object3D(); const c = new THREE.Color();
+  for (let j = 0; j < ROWS; j++) for (let i = 0; i < COLS; i++){
+    d.position.set(-11 + i * 2, 0.07, -1 + j * 2); d.updateMatrix();
+    tiles.setMatrixAt(j * COLS + i, d.matrix); tiles.setColorAt(j * COLS + i, c.setRGB(0.1, 0, 0.2));
+  }
+}
+scene.add(tiles);
+// moldura da pista
+{
+  const m = neon(0xffe14a, 2.4);
+  makeBox(24.6, 0.12, 0.12, m, 0, 0.14, -2.1);
+  makeBox(24.6, 0.12, 0.12, m, 0, 0.14, 18.1);
+  makeBox(0.12, 0.12, 20.3, m, -12.25, 0.14, 8);
+  makeBox(0.12, 0.12, 20.3, m, 12.25, 0.14, 8);
+}
+// arcos neon
+const arches = [];
+[[-1.8, 0xff2bd6], [18.2, 0x19f0ff]].forEach(([z, col]) => {
+  const m = neon(col, 2.6);
+  const a = new THREE.Mesh(new THREE.TorusGeometry(12.6, 0.14, 10, 90, Math.PI), m);
+  a.position.set(0, 0, z); scene.add(a); arches.push(m);
+});
+// pilares LED nos cantos da pista
+const pillars = [];
+[[-12.9, -1.8], [12.9, -1.8], [-12.9, 18], [12.9, 18]].forEach(([x, z], i) => {
+  const m = new THREE.MeshBasicMaterial({ color: 0xffffff });
+  makeBox(0.5, 8, 0.5, m, x, 4, z); pillars.push({ m, i });
+});
+
+/* =====================================================================
+   GLOBOS ESPELHADOS
+   ===================================================================== */
+const discoTex = (() => {
+  const c = document.createElement('canvas'); c.width = 512; c.height = 256;
+  const g = c.getContext('2d'); g.fillStyle = '#111'; g.fillRect(0, 0, 512, 256);
+  const n = 32, m = 16;
+  for (let y = 0; y < m; y++) for (let x = 0; x < n; x++){
+    const v = 120 + Math.random() * 135;
+    g.fillStyle = `rgb(${v},${v},${v + Math.random() * 20})`;
+    g.fillRect(x * 16 + 1, y * 16 + 1, 14, 14);
+  }
+  const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; return t;
+})();
+const discos = [];
+[[-6.5, 10.5, 6], [0, 11.5, 10], [6.5, 10.5, 6]].forEach(([x, y, z], k) => {
+  const grp = new THREE.Group(); grp.position.set(x, y, z); scene.add(grp);
+  const mat = new THREE.MeshStandardMaterial({ map: discoTex, emissiveMap: discoTex, emissive: 0xffffff,
+    emissiveIntensity: 0.5, metalness: 0.9, roughness: 0.15 });
+  const ball = new THREE.Mesh(new THREE.SphereGeometry(1.15, 32, 20), mat); grp.add(ball);
+  const wire = new THREE.Mesh(new THREE.CylinderGeometry(0.02, 0.02, 14 - y + 2), trussMat);
+  wire.position.set(x, y + (14 - y + 2) / 2, z); scene.add(wire);
+  const beams = [];
+  for (let b = 0; b < 10; b++){
+    const piv = new THREE.Group(); piv.rotation.y = b * TAU / 10; grp.add(piv);
+    const len = 13;
+    const geo = new THREE.ConeGeometry(0.55, len, 12, 1, true); geo.translate(0, -len / 2, 0);
+    const m = additiveMat(new THREE.Color().setHSL((b / 10 + k * 0.3) % 1, 1, 0.6), 0.07, beamAlpha);
+    const beam = new THREE.Mesh(geo, m); beam.rotation.z = 0.45 + (b % 3) * 0.28; piv.add(beam);
+    beams.push({ m, h: b / 10 + k * 0.3 });
+  }
+  discos.push({ grp, ball, mat, beams, spd: 0.5 + k * 0.12 });
+});
+
+/* =====================================================================
+   CAIXAS DE SOM REATIVAS (laterais do palco, do telão e da pista)
+   ===================================================================== */
+const SPEAKERS = [];
+const OBSTACLES = [];
+const cabinetMat = new THREE.MeshStandardMaterial({ color: 0x0d0a16, roughness: 0.7, metalness: 0.3 });
+const coneMat = new THREE.MeshStandardMaterial({ color: 0x1f1b2e, roughness: 0.55, metalness: 0.35, side: THREE.DoubleSide });
+const capMat = new THREE.MeshStandardMaterial({ color: 0x2c2840, roughness: 0.3, metalness: 0.7 });
+const coneGeo = new THREE.CylinderGeometry(0.32, 1, 0.38, 36, 1, true); coneGeo.rotateX(-Math.PI / 2); // boca larga p/ frente
+const capGeo = new THREE.SphereGeometry(0.3, 20, 10, 0, TAU, 0, Math.PI / 2); capGeo.rotateX(Math.PI / 2);
+const rimGeo = new THREE.TorusGeometry(1, 0.06, 8, 40);
+
+function makeDriver(parent, y, zFront, r, rimMat){
+  const wg = new THREE.Group(); wg.position.set(0, y, zFront - 0.19 * r); parent.add(wg);
+  const cone = new THREE.Mesh(coneGeo, coneMat); cone.scale.setScalar(r); wg.add(cone);
+  const cap = new THREE.Mesh(capGeo, capMat); cap.scale.setScalar(r); cap.position.z = -0.1 * r; wg.add(cap);
+  const rim = new THREE.Mesh(rimGeo, rimMat); rim.scale.setScalar(r * 1.04); rim.position.set(0, y, zFront + 0.01); parent.add(rim);
+  return { wg, baseZ: wg.position.z, r };
+}
+function makeSpeaker(x, baseY, z, w, h, d, ry, wooferYs, wr, twY, tr, rimColor){
+  const g = new THREE.Group(); g.position.set(x, baseY, z); g.rotation.y = ry; scene.add(g);
+  const cab = makeBox(w, h, d, cabinetMat, 0, h / 2, 0, g); cab.castShadow = true;
+  makeBox(w + 0.06, 0.06, d + 0.06, neon(rimColor, 2.2), 0, h, 0, g);
+  const rimMat = neon(rimColor, 2.4);
+  const woofers = wooferYs.map(wy => makeDriver(g, wy, d / 2, wr, rimMat));
+  const tweeter = makeDriver(g, twY, d / 2, tr, neon(0xffe14a, 2.4));
+  SPEAKERS.push({ g, woofers, tweeter, jitter: Math.random() * 10, w, h, d, rimMat, base: g.position.clone(), baseRotY: ry });
+  const swap = Math.abs(Math.sin(ry)) > 0.7;
+  const hw = (swap ? d : w) / 2 + 0.4, hd = (swap ? w : d) / 2 + 0.4;
+  OBSTACLES.push({ x0: x - hw, x1: x + hw, z0: z - hd, z1: z + hd });
+}
+// laterais do palco (no chão)
+makeSpeaker(-16.5, 0, -9, 3.4, 6.4, 3, 0.35, [1.5, 3.9], 1.05, 5.6, 0.35, 0x19f0ff);
+makeSpeaker(16.5, 0, -9, 3.4, 6.4, 3, -0.35, [1.5, 3.9], 1.05, 5.6, 0.35, 0x19f0ff);
+// ao lado do telão (em cima do palco)
+makeSpeaker(-11.9, 1, -13.4, 2, 3.8, 1.6, 0.2, [0.9, 2.15], 0.62, 3.2, 0.22, 0xff2bd6);
+makeSpeaker(11.9, 1, -13.4, 2, 3.8, 1.6, -0.2, [0.9, 2.15], 0.62, 3.2, 0.22, 0xff2bd6);
+// laterais da pista de dança (viradas para o centro)
+makeSpeaker(-14.6, 0, 12.5, 2.4, 4.6, 2, Math.PI / 2, [1.2, 2.9], 0.8, 4.0, 0.28, 0xffe14a);
+makeSpeaker(14.6, 0, 12.5, 2.4, 4.6, 2, -Math.PI / 2, [1.2, 2.9], 0.8, 4.0, 0.28, 0xffe14a);
+
+/* =====================================================================
+   PROFUNDIDADE, CONTRALUZ, UPLIGHTS, VU METERS E ONDAS DE CHOQUE
+   ===================================================================== */
+// horizonte: prédios com janelas (InstancedMesh = 1 draw call) + brilho no horizonte
+{
+  const c = document.createElement('canvas'); c.width = 64; c.height = 128;
+  const g = c.getContext('2d'); g.fillStyle = '#07040f'; g.fillRect(0, 0, 64, 128);
+  for (let y = 4; y < 128; y += 8) for (let x = 4; x < 64; x += 8){
+    if (Math.random() < 0.35){ g.fillStyle = Math.random() < 0.5 ? '#ffcf6a' : '#6ad8ff'; g.globalAlpha = 0.35 + Math.random() * 0.5; g.fillRect(x, y, 4, 4); }
+  }
+  const tex = new THREE.CanvasTexture(c); tex.colorSpace = THREE.SRGBColorSpace;
+  const geo = new THREE.BoxGeometry(1, 1, 1); geo.translate(0, 0.5, 0);
+  const N = 80, city = new THREE.InstancedMesh(geo, new THREE.MeshBasicMaterial({ map: tex, fog: false }), N);
+  const dm = new THREE.Object3D(), cc = new THREE.Color();
+  for (let i = 0; i < N; i++){
+    const a = (i / N) * TAU + Math.random() * 0.05, r = 115 + Math.random() * 35;
+    dm.position.set(Math.cos(a) * r, 0, Math.sin(a) * r);
+    dm.scale.set(6 + Math.random() * 10, 12 + Math.random() * 38, 6 + Math.random() * 10);
+    dm.rotation.y = -a; dm.updateMatrix(); city.setMatrixAt(i, dm.matrix);
+    city.setColorAt(i, cc.setHSL(0.72 + Math.random() * 0.08, 0.4, 0.22 + Math.random() * 0.12));
+  }
+  scene.add(city);
+  const hc = document.createElement('canvas'); hc.width = 4; hc.height = 128;
+  const hg = hc.getContext('2d'); const gr = hg.createLinearGradient(0, 0, 0, 128);
+  gr.addColorStop(0, 'rgba(0,0,0,0)'); gr.addColorStop(0.7, 'rgba(255,60,200,.35)'); gr.addColorStop(1, 'rgba(120,40,255,.75)');
+  hg.fillStyle = gr; hg.fillRect(0, 0, 4, 128);
+  const htex = new THREE.CanvasTexture(hc);
+  const halo = new THREE.Mesh(new THREE.CylinderGeometry(170, 170, 40, 48, 1, true),
+    new THREE.MeshBasicMaterial({ map: htex, transparent: true, side: THREE.BackSide, depthWrite: false, blending: THREE.AdditiveBlending, fog: false }));
+  halo.position.y = 14; scene.add(halo);
+}
+
+// contraluz atrás dos personagens (recorta a silhueta no palco)
+const backLight = new THREE.SpotLight(0xff2bd6, 10, 40, 0.7, 0.7, 1);
+backLight.position.set(0, 12.5, -16.5); backLight.target.position.set(0, 1, -7);
+scene.add(backLight, backLight.target);
+
+// uplights: feixes que sobem do chão nas quinas do palco e da pista (geometria única)
+const upGeo = new THREE.ConeGeometry(1.8, 14, 20, 1, true); upGeo.translate(0, -7, 0); upGeo.rotateX(Math.PI);
+const lampGeo = new THREE.CylinderGeometry(0.22, 0.28, 0.25, 14);
+const uplights = [];
+[[-13.7, -4.4, 0.22], [13.7, -4.4, -0.22], [-13.4, 18.5, 0.2], [13.4, 18.5, -0.2]].forEach(([x, z, tilt], i) => {
+  const g = new THREE.Group(); g.position.set(x, 0.12, z); scene.add(g);
+  const lamp = new THREE.Mesh(lampGeo, trussMat); g.add(lamp);
+  const m = additiveMat(0xffffff, 0.04, beamAlpha);
+  const beam = new THREE.Mesh(upGeo, m); g.add(beam);
+  uplights.push({ g, m, tilt, ph: i * 1.9 });
+});
+function updateUplights(t, A, bass, kick, hueBase){
+  uplights.forEach((u, k) => {
+    u.g.rotation.z = u.tilt + Math.sin(t * (0.3 + A * 0.9) + u.ph) * 0.18;
+    u.g.rotation.x = Math.cos(t * 0.4 + u.ph) * 0.12;
+    tmpC3.setHSL(0.7, 0.8, 0.5); tmpC.setHSL((hueBase + 0.5 + k * 0.1) % 1, 1, 0.55);
+    u.m.color.copy(tmpC3.lerp(tmpC, A));
+    u.m.opacity = lerp(0.025, 0.03 + bass * 0.06 + kick * 0.05, A);
+  });
+}
+
+// VU meters nas caixas de som: todos os segmentos em UM InstancedMesh
+const VU_SEG = 10;
+const vuMesh = new THREE.InstancedMesh(boxGeo(0.16, 0.1, 0.04), new THREE.MeshBasicMaterial({ color: 0xffffff }), SPEAKERS.length * VU_SEG * 2);
+{
+  const dm = new THREE.Object3D(), v = new V3(), black = new THREE.Color(0, 0, 0);
+  let i = 0;
+  for (const sp of SPEAKERS){
+    sp.g.updateMatrixWorld(true);
+    for (const side of [-1, 1]) for (let k = 0; k < VU_SEG; k++){
+      v.set(side * (sp.w / 2 - 0.14), 0.35 + k * (sp.h - 0.7) / VU_SEG, sp.d / 2 + 0.03).applyMatrix4(sp.g.matrixWorld);
+      dm.position.copy(v); dm.rotation.set(0, sp.g.rotation.y, 0); dm.updateMatrix();
+      vuMesh.setMatrixAt(i, dm.matrix); vuMesh.setColorAt(i, black); i++;
+    }
+  }
+  scene.add(vuMesh);
+}
+const vuLevels = new Float32Array(SPEAKERS.length * 2);
+function updateVU(t, A, dt){
+  let i = 0;
+  for (let s = 0; s < SPEAKERS.length; s++) for (let side = 0; side < 2; side++){
+    const li = s * 2 + side;
+    const target = A * clamp(M.level * 2.4 + M.kick * 0.35 + Math.sin(t * 7 + li) * 0.06, 0, 1);
+    vuLevels[li] = target > vuLevels[li] ? target : damp(vuLevels[li], target, 5, dt); // sobe rápido, cai suave
+    for (let k = 0; k < VU_SEG; k++){
+      const f = k / VU_SEG, on = f < vuLevels[li];
+      if (on) tmpC.setHSL(0.33 - f * 0.33, 1, 0.5).multiplyScalar(1.4);
+      else tmpC.setRGB(0.03, 0.03, 0.05);
+      vuMesh.setColorAt(i++, tmpC);
+    }
+  }
+  vuMesh.instanceColor.needsUpdate = true;
+}
+
+// "sopro" de ar saindo dos woofers a cada batida forte — pool fixo, geometria única
+const puffGeo = new THREE.RingGeometry(0.8, 1, 40);
+const PUFFS = [];
+for (let i = 0; i < 36; i++){
+  const m = new THREE.MeshBasicMaterial({ color: 0xffffff, transparent: true, opacity: 0, blending: THREE.AdditiveBlending, depthWrite: false, side: THREE.DoubleSide });
+  const mesh = new THREE.Mesh(puffGeo, m); mesh.visible = false; scene.add(mesh);
+  PUFFS.push({ mesh, m, t: 1, start: new V3(), dir: new V3(), r: 1, str: 1, col: new THREE.Color() });
+}
+let puffIdx = 0, speakerBoom = 0, lastSpeakerBeat = 0;
+function spawnPuffs(sp, drive){
+  const ry = sp.baseRotY;
+  for (const w of sp.woofers){
+    const pf = PUFFS[puffIdx]; puffIdx = (puffIdx + 1) % PUFFS.length;
+    w.wg.getWorldPosition(pf.start);
+    pf.dir.set(Math.sin(ry), 0, Math.cos(ry));
+    pf.start.addScaledVector(pf.dir, 0.25 * w.r);
+    pf.mesh.rotation.set(0, ry, 0);
+    pf.r = w.r; pf.t = 0; pf.str = Math.min(1, drive);
+    pf.col.copy(sp.rimMat.userData.base).multiplyScalar(2);
+    pf.mesh.visible = true;
+  }
+}
+function updatePuffs(dt){
+  for (const pf of PUFFS){
+    if (pf.t >= 1) continue;
+    pf.t = Math.min(1, pf.t + dt * 2.4);
+    const e = 1 - (1 - pf.t) * (1 - pf.t);
+    pf.mesh.position.copy(pf.start).addScaledVector(pf.dir, e * 1.8 * pf.r);
+    const sc = pf.r * (0.9 + e * 1.6); pf.mesh.scale.set(sc, sc, 1);
+    pf.m.color.copy(pf.col);
+    pf.m.opacity = (1 - pf.t) * 0.55 * pf.str;
+    if (pf.t >= 1) pf.mesh.visible = false;
+  }
+}
+
+// ondas de choque no chão (batidas fortes e efeitos sonoros) — pool fixo
+const shockGeo = new THREE.RingGeometry(0.9, 1, 72); shockGeo.rotateX(-Math.PI / 2);
+const SHOCKS = [];
+for (let i = 0; i < 6; i++){
+  const m = new THREE.MeshBasicMaterial({ color: 0xffffff, transparent: true, opacity: 0, blending: THREE.AdditiveBlending, depthWrite: false, side: THREE.DoubleSide });
+  const mesh = new THREE.Mesh(shockGeo, m); mesh.visible = false; scene.add(mesh);
+  SHOCKS.push({ mesh, m, t: 1, maxR: 10, str: 1, col: new THREE.Color() });
+}
+let shockIdx = 0;
+const shockCol = new THREE.Color();
+function spawnShock(x, y, z, color, maxR = 10, strength = 1){
+  const sh = SHOCKS[shockIdx]; shockIdx = (shockIdx + 1) % SHOCKS.length;
+  sh.mesh.position.set(x, y, z); sh.t = 0; sh.maxR = maxR; sh.str = strength;
+  sh.col.copy(color).multiplyScalar(1.4); sh.mesh.visible = true;
+}
+function updateShocks(dt){
+  for (const sh of SHOCKS){
+    if (sh.t >= 1) continue;
+    sh.t = Math.min(1, sh.t + dt * 1.4);
+    const e = 1 - Math.pow(1 - sh.t, 3), r = 0.5 + e * sh.maxR;
+    sh.mesh.scale.set(r, 1, r);
+    sh.m.color.copy(sh.col);
+    sh.m.opacity = (1 - sh.t) * 0.75 * sh.str;
+    if (sh.t >= 1) sh.mesh.visible = false;
+  }
+}
+
+/* ---------- PAREDES DE LED ao lado do telão (espectro da música) ---------- */
+const LEDW = { cols: 7, rows: 34, s: 0.32 };
+const ledWall = new THREE.InstancedMesh(boxGeo(0.27, 0.27, 0.05), new THREE.MeshBasicMaterial({ color: 0xffffff }), LEDW.cols * LEDW.rows * 2);
+{
+  const dm = new THREE.Object3D(), black = new THREE.Color(0, 0, 0), panel = new THREE.MeshStandardMaterial({ color: 0x0b0914, roughness: 0.6, metalness: 0.5 });
+  let i = 0;
+  for (const side of [-1, 1]){
+    makeBox(2.5, 11.3, 0.3, panel, side * 11.82, 1.2 + 5.6, -15.66);
+    for (let c = 0; c < LEDW.cols; c++) for (let r = 0; r < LEDW.rows; r++){
+      dm.position.set(side * (10.86 + c * LEDW.s), 1.35 + r * LEDW.s, -15.48); dm.updateMatrix();
+      ledWall.setMatrixAt(i, dm.matrix); ledWall.setColorAt(i, black); i++;
+    }
+  }
+  scene.add(ledWall);
+}
+function updateLedWall(t, A){
+  const spec = AU.spectrum; let i = 0;
+  for (let side = 0; side < 2; side++) for (let c = 0; c < LEDW.cols; c++){
+    const band = side === 0 ? c : c;                       // coluna perto do telão = grave
+    const lvl = spec && A > 0.02 ? spec[2 + Math.floor(Math.pow(band / LEDW.cols, 1.7) * 120)] / 255 : 0;
+    const hgt = lvl * 1.05 * A;
+    for (let r = 0; r < LEDW.rows; r++){
+      const f = r / LEDW.rows;
+      if (A > 0.05 && f < hgt) tmpC.setHSL((0.86 + f * 0.24) % 1, 1, 0.5).multiplyScalar(1.15);
+      else { const w = 0.5 + 0.5 * Math.sin(f * 8 - t * 1.5 + c * 0.6); tmpC.setHSL(0.74, 0.8, 0.5).multiplyScalar(0.04 + w * 0.12 * (1 - A * 0.6)); }
+      ledWall.setColorAt(i++, tmpC);
+    }
+  }
+  ledWall.instanceColor.needsUpdate = true;
+}
+
+/* ---------- CABINE DE DJ no palco (toca-discos giram, mixer pisca, notebook espelha o telão) ---------- */
+const BOOTH = new THREE.Group(); BOOTH.position.set(0, 1, -12.4); scene.add(BOOTH);
+const boothTex = canvasTex(512, 112, (g, w, h) => {
+  const gr = g.createLinearGradient(0, 0, w, 0); gr.addColorStop(0, '#1a0626'); gr.addColorStop(0.5, '#2c0b3d'); gr.addColorStop(1, '#1a0626');
+  g.fillStyle = gr; g.fillRect(0, 0, w, h);
+  g.strokeStyle = '#f5c542'; g.lineWidth = 4; g.strokeRect(4, 4, w - 8, h - 8);
+  drawEmblem(g, 62, 58, 96);
+  g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillStyle = '#fff'; g.shadowColor = '#ff2bd6'; g.shadowBlur = 14;
+  g.font = '900 46px "Segoe UI", sans-serif'; g.fillText((signText || 'TROPA DO BAGUAL').toUpperCase(), 296, 58, 400);
+});
+const platters = [], mixerLeds = [];
+{
+  const metal = new THREE.MeshStandardMaterial({ color: 0x15121f, roughness: 0.4, metalness: 0.7 });
+  const vinyl = new THREE.MeshStandardMaterial({ color: 0x0a0a0c, roughness: 0.25, metalness: 0.3 });
+  makeBox(4.4, 1.1, 1.2, metal, 0, 0.55, 0, BOOTH);
+  makeBox(4.6, 0.08, 1.35, trussMat, 0, 1.14, 0, BOOTH);
+  const pm = new THREE.MeshBasicMaterial({ map: boothTex }); pm.color.setScalar(0.85);
+  const panel = new THREE.Mesh(new THREE.PlaneGeometry(4.2, 0.92), pm); panel.position.set(0, 0.56, 0.605); BOOTH.add(panel);
+  makeBox(4.62, 0.04, 0.04, neon(0xffe14a, 2.2), 0, 1.18, 0.67, BOOTH);
+  const platGeo = new THREE.CylinderGeometry(0.4, 0.4, 0.05, 32), labelGeo = new THREE.CylinderGeometry(0.12, 0.12, 0.052, 20);
+  for (const sx of [-1.35, 1.35]){
+    makeBox(1.1, 0.08, 0.9, metal, sx, 1.22, 0, BOOTH);
+    const p = new THREE.Group(); p.position.set(sx, 1.29, 0); BOOTH.add(p);
+    p.add(new THREE.Mesh(platGeo, vinyl));
+    const lab = new THREE.Mesh(labelGeo, neon(sx < 0 ? 0xff2bd6 : 0x19f0ff, 1.8)); p.add(lab);
+    makeBox(0.04, 0.03, 0.5, trussMat, 0.32, 0.06, 0.02, p);   // risco no disco p/ ver girar
+    platters.push(p);
+    const arm = makeBox(0.04, 0.04, 0.55, trussMat, sx + 0.42, 1.34, -0.05, BOOTH); arm.rotation.y = 0.35;
+  }
+  makeBox(0.9, 0.1, 0.72, metal, 0, 1.23, 0, BOOTH);           // mixer
+  const ledG = boxGeo(0.07, 0.03, 0.07);
+  for (let r = 0; r < 3; r++) for (let c = 0; c < 5; c++){
+    const m = new THREE.MeshBasicMaterial({ color: 0x111111 });
+    const led = new THREE.Mesh(ledG, m); led.position.set(-0.3 + c * 0.15, 1.295, -0.18 + r * 0.18); BOOTH.add(led);
+    mixerLeds.push({ m, c, r });
+  }
+  makeBox(0.62, 0.03, 0.42, metal, 0, 1.2, -0.75, BOOTH);      // notebook atrás do mixer
+  const lap = new THREE.Mesh(new THREE.PlaneGeometry(0.6, 0.38), new THREE.MeshBasicMaterial({ map: idleTex }));
+  lap.position.set(0, 1.4, -0.95); lap.rotation.x = -0.25; BOOTH.add(lap);
+  BOOTH.userData.lap = lap;
+  OBSTACLES_EXTRA.push({ x0: -2.6, x1: 2.6, z0: -13.4, z1: -11.4 });
+  OBSTACLES.push(...OBSTACLES_EXTRA);   // cabine e torres também bloqueiam a passagem
+}
+function updateBooth(dt, t, A){
+  for (const p of platters) p.rotation.y -= dt * (0.6 + A * 3.4);
+  const spec = AU.spectrum;
+  for (const L of mixerLeds){
+    const v = spec ? spec[2 + L.c * 18] / 255 : 0;
+    const on = A > 0.05 && v * A > 0.25 + L.r * 0.2;
+    L.m.color.setHSL(L.r === 2 ? 0 : L.r === 1 ? 0.14 : 0.33, 1, 0.5).multiplyScalar(on ? 1.3 : 0.08);
+  }
+  const lap = BOOTH.userData.lap;
+  if (lap.material.map !== screenMat.map){ lap.material.map = screenMat.map; lap.material.needsUpdate = true; }
+}
+
+/* Estrelas */
+{
+  const g = new THREE.BufferGeometry(); const p = [];
+  for (let i = 0; i < 1200; i++){
+    const th = Math.random() * TAU, ph = Math.acos(Math.random() * 0.9), r = 160 + Math.random() * 60;
+    p.push(Math.sin(ph) * Math.cos(th) * r, Math.cos(ph) * r * 0.8 + 10, Math.sin(ph) * Math.sin(th) * r);
+  }
+  g.setAttribute('position', new THREE.Float32BufferAttribute(p, 3));
+  const stars = new THREE.Points(g, new THREE.PointsMaterial({ color: 0xbba8ff, size: 0.8, fog: false }));
+  scene.add(stars);
+}
+
+/* =====================================================================
+   PARTÍCULAS NEON FLUTUANTES (aceleram e brilham nos picos/refrão)
+   ===================================================================== */
+const PART_N = 900;
+const dotTex = (() => {
+  const c = document.createElement('canvas'); c.width = c.height = 64;
+  const g = c.getContext('2d'); const gr = g.createRadialGradient(32, 32, 0, 32, 32, 32);
+  gr.addColorStop(0, 'rgba(255,255,255,1)'); gr.addColorStop(0.25, 'rgba(255,255,255,.8)'); gr.addColorStop(1, 'rgba(255,255,255,0)');
+  g.fillStyle = gr; g.fillRect(0, 0, 64, 64);
+  return new THREE.CanvasTexture(c);
+})();
+const partGeo = new THREE.BufferGeometry();
+const partPos = new Float32Array(PART_N * 3), partCol = new Float32Array(PART_N * 3), partData = [];
+{
+  const HUES = [0.88, 0.5, 0.14, 0.75, 0.33], c = new THREE.Color();
+  for (let i = 0; i < PART_N; i++){
+    partData.push({ r: 1.5 + Math.sqrt(Math.random()) * 13, a: Math.random() * TAU, y: 0.3 + Math.random() * 12.5,
+      sp: 0.4 + Math.random() * 0.8, sw: (Math.random() < 0.5 ? -1 : 1) * (0.15 + Math.random() * 0.35),
+      ph: Math.random() * TAU, wob: 0.2 + Math.random() * 0.5, tw: 1 + Math.random() * 3 });
+    c.setHSL(HUES[i % HUES.length], 1, 0.6);
+    partCol[i * 3] = c.r; partCol[i * 3 + 1] = c.g; partCol[i * 3 + 2] = c.b;
+  }
+}
+partGeo.setAttribute('position', new THREE.BufferAttribute(partPos, 3).setUsage(THREE.DynamicDrawUsage));
+partGeo.setAttribute('color', new THREE.BufferAttribute(partCol, 3).setUsage(THREE.DynamicDrawUsage));
+const partBase = partCol.slice();
+const partMat = new THREE.PointsMaterial({ size: 0.26, map: dotTex, vertexColors: true, transparent: true,
+  depthWrite: false, blending: THREE.AdditiveBlending, sizeAttenuation: true });
+const particles = new THREE.Points(partGeo, partMat);
+particles.frustumCulled = false;
+scene.add(particles);
+let partSpeed = 0.3;
+function updateParticles(dt, t){
+  const A = M.activity;
+  const target = 0.25 + A * (0.5 + M.hype * 3.2 + M.bass * 1.4 + M.kick * 1.4);
+  partSpeed = damp(partSpeed, target, 4, dt);
+  for (let i = 0; i < PART_N; i++){
+    const d = partData[i];
+    d.a += dt * d.sw * partSpeed * 0.5 / (0.3 + d.r * 0.08);
+    d.y += dt * d.sp * partSpeed * 0.7;
+    if (d.y > 13.5){ d.y = 0.3; d.a = Math.random() * TAU; }
+    const wob = Math.sin(t * d.wob * 2 + d.ph) * 0.4;
+    partPos[i * 3] = Math.cos(d.a) * d.r + wob;
+    partPos[i * 3 + 1] = d.y + Math.sin(t * d.wob + d.ph) * 0.25;
+    partPos[i * 3 + 2] = 8 + Math.sin(d.a) * d.r * 0.85;
+    // cintilação: cada partícula pisca no seu ritmo; agudos deixam tudo mais brilhante
+    const b = (0.55 + 0.45 * Math.sin(t * d.tw + d.ph)) * (1 + M.treble * 1.8 * A);
+    partCol[i * 3] = partBase[i * 3] * b; partCol[i * 3 + 1] = partBase[i * 3 + 1] * b; partCol[i * 3 + 2] = partBase[i * 3 + 2] * b;
+  }
+  partGeo.attributes.position.needsUpdate = true;
+  partGeo.attributes.color.needsUpdate = true;
+  partMat.color.setScalar(lerp(0.5 + 0.12 * Math.sin(t * 0.7), 0.7 + M.hype * 1.1 + M.kick * 0.6 + M.treble * 0.4, A));
+  partMat.size = lerp(0.24, 0.3 + M.hype * 0.3 + M.kick * 0.12, A);
+}
+
+/* =====================================================================
+   CONFETES
+   ===================================================================== */
+const CONF_N = 600;
+const confetti = new THREE.InstancedMesh(new THREE.PlaneGeometry(0.2, 0.11),
+  new THREE.MeshBasicMaterial({ side: THREE.DoubleSide }), CONF_N);
+confetti.instanceMatrix.setUsage(THREE.DynamicDrawUsage);
+confetti.frustumCulled = false;
+const confData = [];
+{
+  const c = new THREE.Color(), d = new THREE.Object3D();
+  for (let i = 0; i < CONF_N; i++){
+    confData.push({ p: new V3(0, -50, 0), v: new V3(), r: new THREE.Euler(), rv: new V3(), life: 0 });
+    confetti.setColorAt(i, c.setHSL(Math.random(), 1, 0.6).multiplyScalar(1.4));
+    d.position.set(0, -50, 0); d.updateMatrix(); confetti.setMatrixAt(i, d.matrix);
+  }
+}
+scene.add(confetti);
+let confIdx = 0;
+function burstConfetti(n, cx, cy, cz, spread = 6){
+  for (let k = 0; k < n; k++){
+    const c = confData[confIdx]; confIdx = (confIdx + 1) % CONF_N;
+    c.p.set(cx + (Math.random() - 0.5) * spread, cy + Math.random() * 2, cz + (Math.random() - 0.5) * spread);
+    c.v.set((Math.random() - 0.5) * 7, 4 + Math.random() * 6, (Math.random() - 0.5) * 7);
+    c.rv.set(Math.random() * 10, Math.random() * 10, Math.random() * 10);
+    c.life = 5 + Math.random() * 3;
+  }
+}
+const confDummy = new THREE.Object3D();
+function updateConfetti(dt){
+  for (let i = 0; i < CONF_N; i++){
+    const c = confData[i];
+    if (c.life <= 0) continue;
+    c.life -= dt;
+    if (c.p.y > 0.2){
+      c.v.y -= 7 * dt; c.v.multiplyScalar(1 - 1.6 * dt); c.v.y = Math.max(c.v.y, -2.2);
+      c.p.addScaledVector(c.v, dt);
+      c.r.x += c.rv.x * dt; c.r.y += c.rv.y * dt; c.r.z += c.rv.z * dt;
+      c.p.x += Math.sin(c.life * 3 + i) * dt * 0.6;
+    } else { c.p.y = groundHeight(c.p.x, c.p.z) + 0.16; c.r.x = -Math.PI / 2; }
+    if (c.life <= 0) c.p.y = -50;
+    confDummy.position.copy(c.p); confDummy.rotation.copy(c.r); confDummy.updateMatrix();
+    confetti.setMatrixAt(i, confDummy.matrix);
+  }
+  confetti.instanceMatrix.needsUpdate = true;
+}
+
+/* =====================================================================
+   AVATAR 3D ESTILIZADO
+   ===================================================================== */
+const POSE_KEYS = ['bodyY','spineX','spineY','spineZ','lean','hipsY','headX','headY','headZ','armLX','armLZ','armRX','armRZ',
+  'elbowL','elbowR','legLX','legLZ','legRX','legRZ','kneeL','kneeR'];
+const zeroPose = () => Object.fromEntries(POSE_KEYS.map(k => [k, 0]));
+
+function drawLabel(ctx, text, color){
+  ctx.clearRect(0, 0, 512, 128);
+  ctx.font = '800 54px "Segoe UI", sans-serif';
+  const w = Math.min(ctx.measureText(text).width + 60, 500);
+  ctx.fillStyle = 'rgba(8,3,22,.78)';
+  ctx.beginPath(); ctx.roundRect(256 - w / 2, 22, w, 84, 40); ctx.fill();
+  ctx.lineWidth = 5; ctx.strokeStyle = color; ctx.stroke();
+  ctx.fillStyle = '#fff'; ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+  ctx.fillText(text, 256, 66, 460);
+}
+
+/* =====================================================================
+   AVATAR ESTILO BLOQUINHO (voxel): cabeça cúbica, óculos escuros, corrente de ouro,
+   camiseta na cor do jogador, bermuda, meião e tênis. Mesmo esqueleto de antes,
+   então todas as danças (1–4), andar, pular e reações à batida continuam iguais.
+   Geometrias e materiais são compartilhados; só camiseta e brilho são por jogador.
+   ===================================================================== */
+const B = (w, h, d) => boxGeo(w, h, d);
+const AVG = { shadow: new THREE.CircleGeometry(0.62, 24) };
+AVG.shadow.rotateX(-Math.PI / 2);
+const AV_SHADOW = new THREE.MeshBasicMaterial({ color: 0x000000, alphaMap: radialTex, transparent: true, opacity: 0.6, depthWrite: false });
+const AV_GLASS = new THREE.MeshStandardMaterial({ color: 0x050409, roughness: 0.12, metalness: 0.9 });
+const AV_GOLD = new THREE.MeshStandardMaterial({ color: 0xe0b020, roughness: 0.3, metalness: 0.9, emissive: 0x4a3300, emissiveIntensity: 0.6 });
+const AV_PANTS = new THREE.MeshStandardMaterial({ color: 0x23244a, roughness: 0.85 });
+const AV_SHOE = new THREE.MeshStandardMaterial({ color: 0x15131f, roughness: 0.7 });
+const AV_WHITE = new THREE.MeshStandardMaterial({ color: 0xf2f2f6, roughness: 0.8 });
+const AV_GLINT = new THREE.MeshBasicMaterial({ color: new THREE.Color(2.2, 2.2, 2.2) });
+
+const SKIN_TONES = ['#f6d2b5', '#e9b893', '#d29a70', '#a8704b', '#7a4e33', '#4f3222'];
+const HAIR_COLORS = ['#1b1714', '#3b2416', '#7a4a22', '#e8cf8a', '#d94a2b', '#3a3a3e', '#2fb7ff', '#ff4fc8'];
+const AV_LEATHER = new THREE.MeshStandardMaterial({ color: 0x5a3a22, roughness: 0.7 });
+const AV_BOOT = new THREE.MeshStandardMaterial({ color: 0x3b2414, roughness: 0.6 });
+const AV_GAUCHO_PANTS = new THREE.MeshStandardMaterial({ color: 0x4b3d33, roughness: 0.9 });
+const AV_RED = new THREE.MeshStandardMaterial({ color: 0xd61f2c, roughness: 0.7 });
+const AV_EYE = new THREE.MeshBasicMaterial({ color: 0x1a1414 });
+const nameHash = (str) => { let h = 2166136261; for (const ch of String(str)) h = Math.imul(h ^ ch.charCodeAt(0), 16777619); return h >>> 0; };
+
+/* ---------- SKINS: tom de pele, cabelo, cor do cabelo, roupa, óculos, corrente ---------- */
+const SKIN_OPTS = {
+  tone: ['Clara', 'Média clara', 'Média', 'Morena', 'Escura', 'Retinta'],
+  hair: ['Curto', 'Comprido', 'Boné', 'Moicano', 'Black power', 'Careca + bandana', 'Chapéu de peão'],
+  hc: ['Preto', 'Castanho escuro', 'Castanho', 'Loiro', 'Ruivo', 'Grafite', 'Azul neon', 'Rosa neon'],
+  top: ['Camiseta', 'Regata', 'Jaqueta', 'Camisa de time', 'Gaúcho (bombacha)'],
+  gl: ['Óculos escuros', 'Visor neon', 'Sem óculos', 'Óculos quadrado']
+};
+const SKIN_KEYS = ['tone', 'hair', 'hc', 'top', 'gl'];
+function skinFromHash(name){ const h = nameHash(name); return { tone: h % 6, hair: (h >>> 4) % 3, hc: (h >>> 8) % 6, top: 0, gl: 0, ch: 1 }; }
+function skinCode(sk){ return '' + sk.tone + sk.hair + sk.hc + sk.top + sk.gl + (sk.ch ? 1 : 0); }
+function parseSkin(code){
+  if (typeof code !== 'string' || !/^\d{6}$/.test(code)) return null;
+  const d = code.split('').map(Number), lim = [6, 7, 8, 5, 4, 2];
+  if (d.some((v, i) => v >= lim[i])) return null;
+  return { tone: d[0], hair: d[1], hc: d[2], top: d[3], gl: d[4], ch: d[5] };
+}
+let mySkin = parseSkin(store.get('skin', '')) || skinFromHash(myName);
+
+/* materiais em cache (todo mundo com o mesmo tom/cabelo usa o mesmo material) */
+const _skinMat = new Map(), _hairMat = new Map(), _faceMat = new Map();
+function skinMat(hex){
+  if (!_skinMat.has(hex)) _skinMat.set(hex, new THREE.MeshStandardMaterial({ color: hex, roughness: 0.85 }));
+  return _skinMat.get(hex);
+}
+function hairMat(hex){
+  if (!_hairMat.has(hex)) _hairMat.set(hex, new THREE.MeshStandardMaterial({ color: hex, roughness: 0.9 }));
+  return _hairMat.get(hex);
+}
+/* rosto em pixel art (16×16, sem suavização): sobrancelha brava + boca; mood 1 = sorriso */
+function faceMat(skin, mood){
+  const key = skin + mood;
+  if (_faceMat.has(key)) return _faceMat.get(key);
+  const c = document.createElement('canvas'); c.width = c.height = 16;
+  const g = c.getContext('2d');
+  g.fillStyle = skin; g.fillRect(0, 0, 16, 16);
+  g.fillStyle = 'rgba(0,0,0,.12)'; g.fillRect(7, 8, 2, 2);                // nariz
+  g.fillStyle = '#2a1a12';                                                  // sobrancelhas
+  if (mood){ g.fillRect(3, 4, 4, 1); g.fillRect(9, 4, 4, 1); }
+  else { g.fillRect(3, 4, 2, 1); g.fillRect(5, 5, 2, 1); g.fillRect(11, 4, 2, 1); g.fillRect(9, 5, 2, 1); }
+  if (mood){                                                                // sorrisão
+    g.fillStyle = '#5a1a1a'; g.fillRect(5, 11, 6, 2); g.fillRect(4, 10, 1, 1); g.fillRect(11, 10, 1, 1);
+    g.fillStyle = '#ffffff'; g.fillRect(5, 11, 6, 1);
+  } else { g.fillStyle = '#8a3a34'; g.fillRect(6, 12, 4, 1); }             // boca séria
+  const tex = new THREE.CanvasTexture(c);
+  tex.magFilter = THREE.NearestFilter; tex.minFilter = THREE.NearestFilter; tex.generateMipmaps = false;
+  tex.colorSpace = THREE.SRGBColorSpace;
+  const m = new THREE.MeshStandardMaterial({ map: tex, roughness: 0.85 });
+  _faceMat.set(key, m);
+  return m;
+}
+/* número "10" nas costas da camisa de time (textura única) */
+const jerseyNumMat = (() => {
+  const c = document.createElement('canvas'); c.width = c.height = 64;
+  const g = c.getContext('2d'); g.fillStyle = '#fff'; g.font = '900 44px "Segoe UI", sans-serif';
+  g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillText('10', 32, 36);
+  const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace;
+  return new THREE.MeshBasicMaterial({ map: t, transparent: true, depthWrite: false });
+})();
+
+function createAvatar(color, name, skin){
+  const sk = skin || skinFromHash(name);
+  const root = new THREE.Group(); root.rotation.order = 'YXZ';
+  const body = new THREE.Group(); root.add(body);
+  const skinHex = SKIN_TONES[sk.tone], hairHex = HAIR_COLORS[sk.hc];
+  const SK = skinMat(skinHex), HR = hairMat(hairHex);
+  const col = new THREE.Color(color);
+  const shirt = new THREE.MeshStandardMaterial({ color: col, roughness: 0.75, emissive: col, emissiveIntensity: 0.1 });
+  const glowBase = new THREE.Color();
+  const glowMat = new THREE.MeshBasicMaterial({ color: 0xffffff });
+  const setGlow = (c) => { const hsl = {}; new THREE.Color(c).getHSL(hsl); glowBase.setHSL((hsl.h + 0.45) % 1, 1, 0.55); };
+  setGlow(color);
+  const add = (parent, geo, m, x = 0, y = 0, z = 0, shadow = true) => {
+    const me = new THREE.Mesh(geo, m); me.position.set(x, y, z); me.castShadow = shadow; parent.add(me); return me;
+  };
+  const gaucho = sk.top === 4;
+
+  // QUADRIL e TRONCO conforme a roupa
+  const hips = new THREE.Group(); hips.position.y = 1.0; body.add(hips);
+  add(hips, B(gaucho ? 0.66 : 0.62, 0.2, 0.34), gaucho ? AV_GAUCHO_PANTS : AV_PANTS, 0, 0.02, 0);
+  if (gaucho) add(hips, B(0.64, 0.07, 0.355), AV_LEATHER, 0, 0.1, 0, false);           // guaiaca (cinto largo)
+  const spine = new THREE.Group(); hips.add(spine);
+  add(spine, B(0.62, 0.72, 0.34), sk.top === 4 ? AV_WHITE : shirt, 0, 0.42, 0);
+  if (sk.top === 0 || sk.top === 3) add(spine, B(0.3, 0.06, 0.345), AV_WHITE, 0, 0.75, 0, false);     // gola
+  if (sk.top === 1) add(spine, B(0.3, 0.07, 0.345), SK, 0, 0.745, 0, false);                         // decote da regata
+  if (sk.top === 2){                                                                                  // jaqueta aberta
+    add(spine, B(0.2, 0.66, 0.02), AV_WHITE, 0, 0.42, 0.172, false);
+    const l1 = add(spine, B(0.12, 0.2, 0.03), AV_PANTS, 0.11, 0.68, 0.18, false); l1.rotation.z = 0.35;
+    const l2 = add(spine, B(0.12, 0.2, 0.03), AV_PANTS, -0.11, 0.68, 0.18, false); l2.rotation.z = -0.35;
+  }
+  if (sk.top === 3){                                                                                  // camisa de time
+    add(spine, B(0.04, 0.72, 0.345), AV_WHITE, 0.29, 0.42, 0, false);
+    add(spine, B(0.04, 0.72, 0.345), AV_WHITE, -0.29, 0.42, 0, false);
+    const num = new THREE.Mesh(new THREE.PlaneGeometry(0.42, 0.42), jerseyNumMat);
+    num.position.set(0, 0.45, -0.172); num.rotation.y = Math.PI; spine.add(num);
+  }
+  if (gaucho){                                                                                        // colete + lenço vermelho
+    add(spine, B(0.2, 0.62, 0.02), shirt, 0.2, 0.4, 0.172, false);
+    add(spine, B(0.2, 0.62, 0.02), shirt, -0.2, 0.4, 0.172, false);
+    add(spine, B(0.64, 0.62, 0.02), shirt, 0, 0.4, -0.172, false);
+    const lenco = add(spine, B(0.2, 0.2, 0.03), AV_RED, 0, 0.66, 0.18, false); lenco.rotation.z = Math.PI / 4;
+  }
+  if (sk.ch && !gaucho){
+    const chainL = add(spine, B(0.035, 0.3, 0.02), AV_GOLD, 0.08, 0.6, 0.18, false); chainL.rotation.z = 0.55;
+    const chainR = add(spine, B(0.035, 0.3, 0.02), AV_GOLD, -0.08, 0.6, 0.18, false); chainR.rotation.z = -0.55;
+    add(spine, B(0.11, 0.11, 0.03), AV_GOLD, 0, 0.44, 0.19, false);
+    add(spine, B(0.05, 0.05, 0.035), glowMat, 0, 0.44, 0.2, false);
+  }
+
+  // CABEÇA cúbica com rosto pixel art
+  const head = new THREE.Group(); head.position.y = 0.8; spine.add(head);
+  const faceN = faceMat(skinHex, 0), faceH = faceMat(skinHex, 1);
+  const headMesh = new THREE.Mesh(B(0.6, 0.6, 0.6), [SK, SK, SK, SK, faceN, SK]);
+  headMesh.position.y = 0.32; headMesh.castShadow = true; head.add(headMesh);
+  // óculos / olhos (eyeL/eyeR piscam e reagem à batida)
+  let eyeL, eyeR;
+  if (sk.gl === 0){
+    add(head, B(0.52, 0.11, 0.05), AV_GLASS, 0, 0.36, 0.315, false);
+    eyeL = add(head, B(0.06, 0.03, 0.01), AV_GLINT, 0.15, 0.38, 0.342, false);
+    eyeR = add(head, B(0.06, 0.03, 0.01), AV_GLINT, -0.11, 0.38, 0.342, false);
+  } else if (sk.gl === 1){
+    add(head, B(0.58, 0.1, 0.06), glowMat, 0, 0.37, 0.31, false);
+    eyeL = add(head, B(0.08, 0.03, 0.01), AV_GLINT, 0.14, 0.37, 0.342, false);
+    eyeR = add(head, B(0.08, 0.03, 0.01), AV_GLINT, -0.14, 0.37, 0.342, false);
+  } else if (sk.gl === 2){
+    eyeL = add(head, B(0.07, 0.08, 0.01), AV_EYE, 0.13, 0.37, 0.303, false);
+    eyeR = add(head, B(0.07, 0.08, 0.01), AV_EYE, -0.13, 0.37, 0.303, false);
+  } else {
+    add(head, B(0.2, 0.14, 0.04), AV_GLASS, 0.13, 0.37, 0.315, false);
+    add(head, B(0.2, 0.14, 0.04), AV_GLASS, -0.13, 0.37, 0.315, false);
+    add(head, B(0.08, 0.03, 0.03), AV_GOLD, 0, 0.39, 0.315, false);
+    eyeL = add(head, B(0.05, 0.03, 0.01), AV_GLINT, 0.17, 0.4, 0.338, false);
+    eyeR = add(head, B(0.05, 0.03, 0.01), AV_GLINT, -0.09, 0.4, 0.338, false);
+  }
+  if (sk.gl !== 2){
+    add(head, B(0.04, 0.03, 0.28), AV_GLASS, 0.27, 0.38, 0.17, false);
+    add(head, B(0.04, 0.03, 0.28), AV_GLASS, -0.27, 0.38, 0.17, false);
+  }
+  // cabelo / chapéu
+  switch (sk.hair){
+    case 0: case 1:
+      add(head, B(0.64, 0.12, 0.64), HR, 0, 0.66, 0);
+      add(head, B(0.64, sk.hair ? 0.62 : 0.36, 0.1), HR, 0, sk.hair ? 0.33 : 0.46, -0.28);
+      add(head, B(0.64, 0.08, 0.06), HR, 0, 0.58, 0.29);
+      if (sk.hair === 1){ add(head, B(0.06, 0.5, 0.5), HR, 0.31, 0.38, -0.04); add(head, B(0.06, 0.5, 0.5), HR, -0.31, 0.38, -0.04); }
+      add(head, B(0.648, 0.05, 0.648), glowMat, 0, 0.53, 0, false);
+      break;
+    case 2:
+      add(head, B(0.64, 0.16, 0.64), shirt, 0, 0.67, 0);
+      add(head, B(0.56, 0.04, 0.26), shirt, 0, 0.6, 0.42);
+      add(head, B(0.645, 0.04, 0.645), glowMat, 0, 0.6, 0, false);
+      break;
+    case 3:
+      add(head, B(0.14, 0.22, 0.66), HR, 0, 0.72, 0);
+      add(head, B(0.15, 0.04, 0.67), glowMat, 0, 0.63, 0, false);
+      break;
+    case 4:
+      add(head, B(0.82, 0.48, 0.72), HR, 0, 0.67, -0.07);
+      break;
+    case 5:
+      add(head, B(0.648, 0.09, 0.648), AV_RED, 0, 0.55, 0, false);
+      add(head, B(0.12, 0.12, 0.1), AV_RED, 0, 0.55, -0.35, false);
+      break;
+    default:                                                             // chapéu de peão
+      add(head, B(0.98, 0.04, 0.92), AV_LEATHER, 0, 0.64, 0);
+      add(head, B(0.56, 0.26, 0.52), AV_LEATHER, 0, 0.78, 0);
+      add(head, B(0.57, 0.05, 0.53), glowMat, 0, 0.68, 0, false);
+  }
+
+  // BRAÇOS conforme a roupa
+  const upperMat = sk.top === 1 ? SK : sk.top === 4 ? AV_WHITE : shirt;
+  const foreMat = sk.top === 2 ? shirt : sk.top === 4 ? AV_WHITE : SK;
+  function arm(side){
+    const sh = new THREE.Group(); sh.position.set(0.44 * side, 0.72, 0); spine.add(sh);
+    add(sh, B(0.27, 0.36, 0.3), upperMat, 0, -0.12, 0);
+    if (sk.top === 0 || sk.top === 3) add(sh, B(0.275, 0.05, 0.305), AV_WHITE, 0, -0.28, 0, false);
+    add(sh, B(0.24, 0.1, 0.26), sk.top === 2 || sk.top === 4 ? foreMat : SK, 0, -0.33, 0);
+    const el = new THREE.Group(); el.position.y = -0.36; sh.add(el);
+    add(el, B(0.24, 0.3, 0.26), foreMat, 0, -0.15, 0);
+    if (sk.top === 2) add(el, B(0.25, 0.05, 0.27), AV_WHITE, 0, -0.28, 0, false);                   // punho
+    add(el, B(0.25, 0.2, 0.27), SK, 0, -0.38, 0);
+    if (sk.top !== 2){
+      if (side === 1) add(el, B(0.26, 0.06, 0.28), AV_GOLD, 0, -0.26, 0, false);
+      else add(el, B(0.26, 0.05, 0.28), glowMat, 0, -0.26, 0, false);
+    }
+    return [sh, el];
+  }
+  // PERNAS: bermuda + meião, ou bombacha + bota (gaúcho)
+  function leg(side){
+    const hp = new THREE.Group(); hp.position.set(0.155 * side, 0, 0); hips.add(hp);
+    if (gaucho){
+      add(hp, B(0.34, 0.5, 0.36), AV_GAUCHO_PANTS, 0, -0.25, 0);
+    } else {
+      add(hp, B(0.29, 0.34, 0.32), AV_PANTS, 0, -0.17, 0);
+      add(hp, B(0.27, 0.18, 0.3), SK, 0, -0.42, 0);
+    }
+    const kn = new THREE.Group(); kn.position.y = -0.5; hp.add(kn);
+    if (gaucho){
+      add(kn, B(0.29, 0.38, 0.32), AV_BOOT, 0, -0.18, 0);
+      add(kn, B(0.3, 0.13, 0.42), AV_BOOT, 0, -0.43, 0.05);
+      add(kn, B(0.31, 0.04, 0.43), AV_GOLD, 0, -0.48, 0.05, false);
+    } else {
+      add(kn, B(0.27, 0.36, 0.3), shirt, 0, -0.18, 0);
+      add(kn, B(0.275, 0.05, 0.305), AV_WHITE, 0, -0.03, 0, false);
+      add(kn, B(0.3, 0.13, 0.4), AV_SHOE, 0, -0.43, 0.04);
+      add(kn, B(0.31, 0.04, 0.41), glowMat, 0, -0.48, 0.04, false);
+    }
+    return [hp, kn];
+  }
+  const [armL, elbowL] = arm(1), [armR, elbowR] = arm(-1);
+  const [legL, kneeL] = leg(1), [legR, kneeR] = leg(-1);
+
+  const shadow = new THREE.Mesh(AVG.shadow, AV_SHADOW); shadow.renderOrder = 1; scene.add(shadow);
+
+  // etiqueta com nome
+  const lc = document.createElement('canvas'); lc.width = 512; lc.height = 128;
+  const lctx = lc.getContext('2d');
+  const ltex = new THREE.CanvasTexture(lc); ltex.colorSpace = THREE.SRGBColorSpace;
+  const label = new THREE.Sprite(new THREE.SpriteMaterial({ map: ltex, transparent: true, depthWrite: false, fog: false }));
+  label.scale.set(2.0, 0.5, 1); label.position.y = sk.hair === 6 || sk.hair === 4 ? 3.15 : 3.0; label.renderOrder = 10; root.add(label);
+  let curName = name, curColor = color;
+  const redraw = () => { drawLabel(lctx, curName, curColor); ltex.needsUpdate = true; };
+  redraw();
+
+  return {
+    root, body, hips, spine, head, headMesh, armL, armR, elbowL, elbowR, legL, legR, kneeL, kneeR, eyeL, eyeR, shadow, label,
+    glowMat, glowBase, cur: zeroPose(), target: zeroPose(), skinKey: skinCode(sk),
+    spin: 0, emoteStart: 0, seed: Math.random() * 10, mood: 0,
+    walkP: 0, danceP: 0, danceF: 2.1, blink: 2 + Math.random() * 3, blinkT: 0, eyeS: 1, land: 0, wasAir: false,
+    setMood(m){ if (headMesh.material[4] === faceN || headMesh.material[4] === faceH) headMesh.material[4] = m ? faceH : faceN; },
+    setName(n){ curName = n; redraw(); },
+    setColor(c){ curColor = c; shirt.color.set(c); shirt.emissive.set(c); setGlow(c); redraw(); },
+    dispose(){ scene.remove(shadow); ltex.dispose(); label.material.dispose(); shirt.dispose(); glowMat.dispose(); }
+  };
+}
+
+/* poses da cutscene (voo, socos, golpe de energia, vitória) */
+function applyCutPose(P, pose, t){
+  const f = Math.sin(t * 9);
+  switch (pose){
+    case 'fly': Object.assign(P, { armLX: -2.9, armRX: -2.9, armLZ: 0.15, armRZ: -0.15, elbowL: -0.1, elbowR: -0.1,
+      legLX: 0.15 + f * 0.08, legRX: 0.1 - f * 0.08, kneeL: 0.25, kneeR: 0.35, headX: -0.9 }); break;
+    case 'guard': Object.assign(P, { armLX: -1.3, elbowL: -1.9, armRX: -1.2, elbowR: -2.0, armLZ: 0.2, armRZ: -0.2,
+      legLX: -0.4, kneeL: 0.7, legRX: 0.2, kneeR: 0.3, spineX: 0.15, bodyY: f * 0.03 }); break;
+    case 'punchR': Object.assign(P, { armLX: -1.3, elbowL: -1.9, armLZ: 0.2, armRX: -1.6, elbowR: 0, armRZ: 0.15,
+      spineY: 0.45, legLX: -0.5, kneeL: 0.6, legRX: 0.3, kneeR: 0.2, spineX: 0.2 }); break;
+    case 'punchL': Object.assign(P, { armRX: -1.2, elbowR: -2.0, armRZ: -0.2, armLX: -1.6, elbowL: 0, armLZ: -0.15,
+      spineY: -0.45, legLX: -0.5, kneeL: 0.6, legRX: 0.3, kneeR: 0.2, spineX: 0.2 }); break;
+    case 'hurt': Object.assign(P, { spineX: -0.55, headX: -0.5, armLZ: 1.3, armRZ: -1.3, armLX: -0.6, armRX: -0.4,
+      legLX: -0.6, kneeL: 1.0, legRX: 0.3, kneeR: 0.4 }); break;
+    case 'charge': Object.assign(P, { spineY: -0.7, hipsY: 0.25, spineX: 0.15, armRX: 0.5, elbowR: -1.5, armRZ: 0.25,
+      armLX: 0.2, armLZ: -0.75, elbowL: -1.6, legLX: -0.7, kneeL: 1.0, legRX: 0.4, kneeR: 0.5, headY: 0.6,
+      bodyY: -0.15 + Math.sin(t * 30) * 0.01 }); break;
+    case 'fire': Object.assign(P, { armLX: -1.5, armRX: -1.5, armLZ: -0.25, armRZ: 0.25, elbowL: 0, elbowR: 0, spineX: 0.2,
+      legLX: -0.6, kneeL: 0.9, legRX: 0.5, kneeR: 0.3, bodyY: -0.1 + Math.sin(t * 40) * 0.015 }); break;
+    case 'victory': Object.assign(P, { armLZ: 2.7 + Math.sin(t * 4) * 0.1, armRZ: -2.7 - Math.sin(t * 4) * 0.1, elbowL: -0.2, elbowR: -0.2,
+      headX: -0.35, bodyY: Math.sin(t * 3) * 0.06, legLX: -0.2, kneeL: 0.4 }); break;
+  }
+}
+
+const ROBOT_POSES = [
+  { armLX: -1.57, armRZ: -1.57, headY: 0.6 },
+  { armLZ: 1.57, armRZ: -1.57, elbowL: -1.57, elbowR: -1.57 },
+  { armRX: -1.57, armLZ: 0.2, headY: -0.6, spineY: 0.5 },
+  { armLX: -1.4, armRX: -1.4, elbowL: -0.9, elbowR: -0.9, headX: 0.3, bodyY: -0.12, kneeL: 0.45, kneeR: 0.45, legLX: -0.25, legRX: -0.25 },
+  { armLZ: 2.9, armRZ: -0.3, spineZ: -0.15, headZ: 0.25 },
+  { armLX: -1.0, elbowL: -1.3, armRX: -1.0, elbowR: -1.3, spineY: -0.5, headY: 0.5 }
+];
+
+function animateAvatar(av, st, dt, t){
+  const P = av.target;
+  for (const k of POSE_KEYS) P[k] = 0;
+  let stiff = 12;
+  const et = t - av.emoteStart;
+  const A = M.activity, pulse = M.pulse;
+  const acc = M.kick * (0.3 + 0.7 * A);           // acento da batida
+  // dança acompanha o andamento real da música (ou 126 BPM sem música)
+  av.danceF = damp(av.danceF, A > 0.5 ? clamp(1 / M.beatPeriod, 1.4, 3) : 2.1, 3, dt);
+  av.danceP += dt * TAU * av.danceF;
+  const p = av.danceP;
+
+  if (st.pose){ applyCutPose(P, st.pose, t); stiff = 18; }
+  else if (st.anim === 'air'){
+    Object.assign(P, { legLX: -0.7, kneeL: 1.2, legRX: 0.2, kneeR: 0.6, armLZ: 1.1, armRZ: -1.1,
+      armLX: -0.3, armRX: -0.3, elbowL: -0.6, elbowR: -0.6, lean: -0.05, headX: -0.1 });
+    stiff = 10;
+  } else if (st.emote === 1){ // PASSINHO
+    const s = Math.sin(p), c = Math.cos(p);
+    P.bodyY = -Math.abs(s) * 0.12 - acc * 0.05;
+    P.legLX = -Math.max(0, s) * 1.0; P.kneeL = Math.max(0, -s) * 0.6 + 0.1;
+    P.legRX = -Math.max(0, -s) * 1.0; P.kneeR = Math.max(0, s) * 0.6 + 0.1;
+    P.legLZ = 0.15; P.legRZ = -0.15;
+    P.armLX = -0.4 + s * 0.5; P.armRX = -0.4 - s * 0.5; P.elbowL = P.elbowR = -1.5;
+    P.armLZ = 0.25 + acc * 0.15; P.armRZ = -0.25 - acc * 0.15;
+    P.spineY = s * 0.35; P.hipsY = -s * 0.2; P.spineX = 0.12; P.headX = Math.abs(c) * 0.2 - 0.05 + acc * 0.1; P.headY = -s * 0.2;
+    stiff = 16;
+  } else if (st.emote === 2){ // MÃOS PRO ALTO
+    const sw = Math.sin(p * 0.5), hop = Math.abs(Math.sin(p * 0.5));
+    P.armLZ = 2.6 + sw * 0.35 + acc * 0.15; P.armRZ = -2.6 + sw * 0.35 - acc * 0.15; P.armLX = P.armRX = -0.2;
+    P.elbowL = P.elbowR = -0.3 - 0.35 * hop;
+    P.spineZ = sw * 0.2; P.hipsY = sw * 0.15; P.headZ = sw * 0.15; P.headX = -0.25;
+    P.bodyY = hop * 0.22; P.kneeL = P.kneeR = (1 - hop) * 0.5; P.legLX = P.legRX = -(1 - hop) * 0.25;
+    stiff = 14;
+  } else if (st.emote === 3){ // GIRO TORNADO
+    P.armLZ = 1.5 + acc * 0.2; P.armRZ = -1.5 - acc * 0.2; P.armLX = Math.sin(p * 1.5) * 0.3; P.armRX = -Math.sin(p * 1.5) * 0.3;
+    P.elbowL = P.elbowR = -0.2;
+    P.legLX = -0.5; P.kneeL = 1.3; P.legLZ = 0.35; P.kneeR = 0.1;
+    P.headX = -0.15; P.spineX = -0.05; P.bodyY = 0.05 + Math.sin(p) * 0.04;
+  } else if (st.emote === 4){ // ROBÔ (troca de pose na batida quando há música)
+    Object.assign(P, ROBOT_POSES[(A > 0.5 ? M.beats : Math.floor(et * 3.6)) % ROBOT_POSES.length]);
+    P.headX += acc * 0.12;
+    stiff = 30;
+  } else if (st.anim === 'walk' || st.anim === 'run'){
+    const run = st.anim === 'run';
+    av.walkP += dt * (run ? 13 : 9) * clamp(0.5 + st.speed * 1.2, 0.6, 1.3);
+    const w = av.walkP, s = Math.sin(w), a = run ? 0.95 : 0.65;
+    P.legLX = s * a; P.legRX = -s * a;
+    P.kneeL = Math.max(0, Math.sin(w - 1.4)) * 1.1 * a + 0.05;
+    P.kneeR = Math.max(0, Math.sin(w + Math.PI - 1.4)) * 1.1 * a + 0.05;
+    P.armLX = -s * a * 0.8; P.armRX = s * a * 0.8;
+    P.elbowL = P.elbowR = run ? -1.1 : -0.45; P.armLZ = 0.08; P.armRZ = -0.08;
+    P.bodyY = Math.abs(Math.cos(w)) * 0.07 - 0.03; P.lean = run ? 0.2 : 0.07;
+    P.hipsY = s * 0.12; P.spineY = -s * 0.18; P.spineZ = Math.cos(w) * 0.03;
+    P.headX = -P.lean * 0.5; P.headY = s * 0.05;
+    stiff = 16;
+  } else { // PARADO: balança no ritmo
+    const b = Math.sin(t * 2.2 + av.seed);
+    P.bodyY = b * 0.015 - pulse * 0.05; P.armLZ = 0.12 + b * 0.03; P.armRZ = -0.12 - b * 0.03;
+    P.elbowL = P.elbowR = -0.15; P.headX = pulse * 0.14; P.kneeL = P.kneeR = pulse * 0.12;
+    P.legLX = P.legRX = -pulse * 0.06; P.legLZ = 0.05; P.legRZ = -0.05;
+    P.spineZ = Math.sin(p * 0.5) * 0.04 * A; P.headZ = Math.sin(p * 0.5) * 0.06 * A;
+  }
+  // transição suave ao entrar numa dança
+  if (st.emote) stiff *= 0.35 + 0.65 * Math.min(1, et * 3);
+
+  // giro do corpo (emote 3)
+  if (st.emote === 3 && st.anim !== 'air') av.spin += dt * 10;
+  else { av.spin = wrapAngle(av.spin); av.spin = damp(av.spin, 0, 8, dt); }
+  av.body.rotation.y = av.spin;
+
+  const c = av.cur;
+  for (const k of POSE_KEYS) c[k] = damp(c[k], P[k], stiff, dt);
+  av.body.position.y = c.bodyY;
+  av.hips.rotation.y = c.hipsY;
+  av.spine.rotation.set(c.spineX + c.lean, c.spineY, c.spineZ);
+  av.head.rotation.set(c.headX, c.headY, c.headZ);
+  av.armL.rotation.set(c.armLX, 0, c.armLZ); av.armR.rotation.set(c.armRX, 0, c.armRZ);
+  av.elbowL.rotation.x = c.elbowL; av.elbowR.rotation.x = c.elbowR;
+  av.legL.rotation.set(c.legLX, 0, c.legLZ); av.legR.rotation.set(c.legRX, 0, c.legRZ);
+  av.kneeL.rotation.x = c.kneeL; av.kneeR.rotation.x = c.kneeR;
+
+  // squash & stretch: batida + aterrissagem do pulo
+  const inAir = st.anim === 'air';
+  if (av.wasAir && !inAir) av.land = 1;
+  av.wasAir = inAir;
+  av.land = Math.max(0, av.land - dt * 5);
+  const sq = inAir ? 0 : acc * 0.6 + av.land * 0.8;
+  av.body.scale.set(1 + sq * 0.04, 1 - sq * 0.07, 1 + sq * 0.04);
+
+  // olhos: piscam, sorriem (apertam) nas danças e pulsam na batida
+  av.blink -= dt;
+  if (av.blink < 0){ av.blink = 2.2 + Math.random() * 3.5; av.blinkT = 0.12; }
+  if (av.blinkT > 0) av.blinkT -= dt;
+  const eyeT = av.blinkT > 0 ? 0.12 : (st.emote ? 0.45 : 1) * (1 + acc * 0.3);
+  av.eyeS = damp(av.eyeS, eyeT, 25, dt);
+  av.eyeL.scale.y = av.eyeR.scale.y = av.eyeS;
+  const mood = st.emote ? 1 : 0;
+  if (av.mood !== mood){ av.mood = mood; av.setMood(mood); }
+
+  // sombra de contato
+  const rp = av.root.position, gh = groundHeight(rp.x, rp.z);
+  const ss = clamp(1 - Math.max(0, rp.y - gh) * 0.3, 0.35, 1) * (1 + sq * 0.05);
+  av.shadow.position.set(rp.x, gh + 0.025, rp.z);
+  av.shadow.scale.set(ss, 1, ss);
+
+  av.glowMat.color.copy(av.glowBase).multiplyScalar(1.2 + pulse * 0.8 * (0.4 + 0.6 * A));
+}
+
+/* =====================================================================
+   JOGADOR LOCAL
+   ===================================================================== */
+const player = {
+  av: createAvatar(myColor, myName, mySkin),
+  pos: new V3(0, 1, -8), vx: 0, vz: 0, vy: 0, yaw: Math.PI, onGround: true,
+  anim: 'idle', emote: 0, speedN: 0
+};
+scene.add(player.av.root);
+
+const keys = new Set();
+let jumpQueued = false;
+
+function setEmote(n){
+  player.emote = (player.emote === n) ? 0 : n;
+  player.av.emoteStart = clock.elapsedTime;
+  document.querySelectorAll('.emote').forEach(b => b.classList.toggle('on', +b.dataset.emote === player.emote));
+}
+
+function updatePlayer(dt){
+  let fw = 0, rt = 0;
+  if (keys.has('KeyW')) fw += 1; if (keys.has('KeyS')) fw -= 1;
+  if (keys.has('KeyD')) rt += 1; if (keys.has('KeyA')) rt -= 1;
+  const running = keys.has('ShiftLeft') || keys.has('ShiftRight');
+  const sy = Math.sin(camYaw), cy = Math.cos(camYaw);
+  let mx = -sy * fw + cy * rt, mz = -cy * fw - sy * rt;
+  const len = Math.hypot(mx, mz), moving = len > 0.01;
+  if (moving){ mx /= len; mz /= len; if (player.emote) setEmote(0); }
+  const maxS = running ? 8.5 : 4.8;
+  player.vx = damp(player.vx, moving ? mx * maxS : 0, 12, dt);
+  player.vz = damp(player.vz, moving ? mz * maxS : 0, 12, dt);
+
+  const px = player.pos.x, pz = player.pos.z;
+  player.pos.x = clamp(px + player.vx * dt, -45, 45);
+  player.pos.z = clamp(pz + player.vz * dt, -14.8, 45);
+  for (const o of OBSTACLES){
+    const p = player.pos;
+    if (p.x > o.x0 && p.x < o.x1 && p.z > o.z0 && p.z < o.z1){ p.x = px; p.z = pz; }
+  }
+  // não "sobe" degrau alto (ex.: lateral do palco) sem pular
+  if (groundHeight(player.pos.x, player.pos.z) - player.pos.y > 0.45){ player.pos.x = px; player.pos.z = pz; }
+
+  const hs = Math.hypot(player.vx, player.vz);
+  if (hs > 0.3) player.yaw = angleDamp(player.yaw, Math.atan2(player.vx, player.vz), 12, dt);
+
+  if (jumpQueued){
+    if (player.onGround){ player.vy = 9.5; player.onGround = false; if (player.emote) setEmote(0); }
+    jumpQueued = false;
+  }
+  player.vy -= 26 * dt;
+  player.pos.y += player.vy * dt;
+  const gh = groundHeight(player.pos.x, player.pos.z);
+  if (player.pos.y <= gh){ player.pos.y = gh; player.vy = 0; player.onGround = true; }
+  else if (player.onGround && player.vy <= 0 && player.pos.y - gh < 0.35){ player.pos.y = gh; player.vy = 0; }
+  else player.onGround = false;
+
+  player.anim = !player.onGround ? 'air' : hs > 6 ? 'run' : hs > 0.5 ? 'walk' : 'idle';
+  player.speedN = hs / 8.5;
+  player.av.root.position.copy(player.pos);
+  player.av.root.rotation.y = player.yaw;
+}
+
+/* =====================================================================
+   CÂMERA EM TERCEIRA PESSOA
+   ===================================================================== */
+let camYaw = 0, camPitch = 0.32, camDist = 7.5, frontYaw = 0, camShake = 0;
+const CAM_MODES = ['follow', 'front', 'show'];
+const CAM_NAMES = { follow: '🎥 Terceira pessoa', front: '🤳 Frente do personagem', show: '🎬 Câmera de show' };
+let camMode = 'follow';
+const camLook = new V3(0, 2, -8), camWanted = new V3(), lookWanted = new V3();
+camera.position.set(0, 4, 0);
+
+function updateCamera(dt, t){
+  const tx = player.pos.x, ty = player.pos.y + 1.5, tz = player.pos.z;
+  let rate = 14;
+  if (camMode === 'follow'){
+    const cp = Math.cos(camPitch);
+    camWanted.set(tx + Math.sin(camYaw) * cp * camDist, ty + Math.sin(camPitch) * camDist, tz + Math.cos(camYaw) * cp * camDist);
+    lookWanted.set(tx, ty, tz);
+  } else if (camMode === 'front'){
+    frontYaw = angleDamp(frontYaw, player.yaw, 2.5, dt);
+    camWanted.set(tx + Math.sin(frontYaw) * camDist * 0.8, ty + 0.4 + camDist * 0.12, tz + Math.cos(frontYaw) * camDist * 0.8);
+    lookWanted.set(tx, ty - 0.35, tz);
+    rate = 5;
+  } else {
+    const a = t * 0.07;
+    camWanted.set(Math.sin(a) * 13, 8 + Math.sin(t * 0.13) * 2, 16 + Math.cos(a) * 5);
+    lookWanted.set(0, 4.8, -8);
+    rate = 2.5;
+  }
+  camWanted.z = Math.max(camWanted.z, -14.6);
+  camWanted.y = Math.max(camWanted.y, groundHeight(camWanted.x, camWanted.z) + 0.4);
+  const k = 1 - Math.exp(-rate * dt);
+  camera.position.lerp(camWanted, k);
+  camLook.lerp(lookWanted, k);
+  if (camShake > 0){
+    camera.position.x += (Math.random() - 0.5) * camShake;
+    camera.position.y += (Math.random() - 0.5) * camShake;
+    camShake = Math.max(0, camShake - dt * 1.6);
+  }
+  camera.lookAt(camLook);
+}
+
+let dragging = false, lastX = 0, lastY = 0;
+canvas.addEventListener('pointerdown', (e) => {
+  dragging = true; lastX = e.clientX; lastY = e.clientY;
+  canvas.setPointerCapture(e.pointerId); initAudio();
+});
+canvas.addEventListener('pointermove', (e) => {
+  if (!dragging) return;
+  const dx = e.clientX - lastX, dy = e.clientY - lastY; lastX = e.clientX; lastY = e.clientY;
+  if (camMode !== 'follow') setCamMode('follow');
+  camYaw -= dx * 0.006;
+  camPitch = clamp(camPitch + dy * 0.004, -0.15, 1.25);
+});
+canvas.addEventListener('pointerup', () => dragging = false);
+canvas.addEventListener('pointercancel', () => dragging = false);
+canvas.addEventListener('wheel', (e) => { e.preventDefault(); camDist = clamp(camDist + e.deltaY * 0.01, 3, 20); }, { passive: false });
+canvas.addEventListener('contextmenu', e => e.preventDefault());
+
+function setCamMode(m){
+  camMode = m;
+  if (m === 'front') frontYaw = player.yaw;
+  $('btnCam').textContent = CAM_NAMES[m].split(' ')[0] + ' Câmera';
+}
+
+/* =====================================================================
+   ÁUDIO (Web Audio API): barramento, analisador e detecção de batida
+   ===================================================================== */
+const AU = { ctx: null };
+const M = {
+  level: 0, bass: 0, mid: 0, treble: 0,          // bandas suavizadas (0..1)
+  avgBass: 0.05, prevBass: 0,                    // p/ detectar batida do bumbo
+  loud: 0, longAvg: 0.05, hype: 0,               // picos de volume / refrão
+  activity: 0, active: false, idle: true, silentFor: 99,   // 0 = ambiente calmo, 1 = música
+  energy: 0.25, pulse: 0, kick: 0, lastBeat: 0, beats: 0, colorStep: 0, beatPeriod: 0.48, lastStrength: 0,
+  flash: 0, flashColor: new THREE.Color(1, 0, 0)
+};
+
+function initAudio(){
+  if (AU.ctx){ if (AU.ctx.state === 'suspended') AU.ctx.resume(); return; }
+  const AC = window.AudioContext || window.webkitAudioContext;
+  if (!AC) return;
+  const ctx = AU.ctx = new AC();
+  AU.bus = ctx.createGain();
+  const comp = ctx.createDynamicsCompressor();
+  comp.threshold.value = -8; comp.knee.value = 6; comp.ratio.value = 5; comp.attack.value = 0.003; comp.release.value = 0.2;
+  AU.analyser = ctx.createAnalyser(); AU.analyser.fftSize = 1024; AU.analyser.smoothingTimeConstant = 0.55;
+  AU.bus.connect(comp); comp.connect(AU.analyser); AU.analyser.connect(ctx.destination);
+  AU.sfx = ctx.createGain(); AU.sfx.gain.value = +$('volSfx').value; AU.sfx.connect(AU.bus);
+  AU.music = ctx.createGain(); AU.music.gain.value = +$('volMusic').value; AU.music.connect(AU.bus);
+  AU.screenOut = ctx.createGain(); AU.screenOut.connect(AU.bus);
+  AU.remoteOut = ctx.createGain(); AU.remoteOut.connect(AU.bus);
+  // mix enviado ao amigo junto com a tela: música (MP3) + som da tela compartilhada
+  AU.sendDest = ctx.createMediaStreamDestination();
+  AU.music.connect(AU.sendDest);
+  AU.screenSend = ctx.createGain(); AU.screenSend.connect(AU.sendDest);
+  AU.screenAnalyser = ctx.createAnalyser(); AU.screenAnalyser.fftSize = 1024; AU.screenAnalyser.smoothingTimeConstant = 0.55;
+  const silent = ctx.createGain(); silent.gain.value = 0;
+  AU.screenAnalyser.connect(silent); silent.connect(ctx.destination);
+  AU.data = new Uint8Array(512); AU.data2 = new Uint8Array(512); AU.spectrum = new Uint8Array(512);
+  const len = ctx.sampleRate * 2;
+  AU.noise = ctx.createBuffer(1, len, ctx.sampleRate);
+  const nd = AU.noise.getChannelData(0); for (let i = 0; i < len; i++) nd[i] = Math.random() * 2 - 1;
+  updateScreenGains();
+  if (screenStream && screenIsLocal) attachScreenAudio(screenStream);
+}
+function updateScreenGains(){
+  if (!AU.ctx) return;
+  const v = +$('volScreen').value;
+  AU.screenOut.gain.value = $('chkMonitor').checked ? v : 0;
+  AU.remoteOut.gain.value = v;
+  for (const ra of remoteAudio.values()) ra.el.volume = clamp(v, 0, 1);
+}
+
+function triggerBeat(t, strength = 1){
+  const iv = t - M.lastBeat;
+  if (M.active && iv > 0.28 && iv < 1.0) M.beatPeriod = lerp(M.beatPeriod, iv, 0.2); // estima o BPM
+  M.lastBeat = t; M.beats++; M.lastStrength = strength;
+  if (M.active && strength >= 1.05 && (M.beats & 1) === 0){
+    shockCol.setHSL((t * 0.02 + M.colorStep * 0.17) % 1, 1, 0.55);
+    spawnShock(0, 0.16, 8, shockCol, 11, 0.8);
+  }
+  M.pulse = Math.max(M.pulse, strength);
+  M.kick = Math.max(M.kick, strength);
+  if (M.beats % 4 === 0) M.colorStep++;   // troca a paleta a cada compasso
+}
+
+/* média de uma faixa de frequência (Hz) do espectro, 0..1 */
+function bandAvg(spec, f0, f1){
+  const ny = AU.ctx.sampleRate / 2, n = spec.length;
+  const a = Math.max(1, Math.floor(f0 / ny * n)), b = Math.min(n - 1, Math.ceil(f1 / ny * n));
+  let sum = 0; for (let i = a; i <= b; i++) sum += spec[i];
+  return sum / ((b - a + 1) * 255);
+}
+
+const meterEls = { b: $('mBass'), m: $('mMid'), t: $('mTre'), vibe: $('vibe') };
+let meterTick = 0, lastVibe = '';
+function updateAudio(dt, t){
+  let bass = 0, mid = 0, treble = 0, level = 0;
+  if (AU.ctx){
+    // analisador geral (música MP3 + efeitos + áudio da tela tocado) e analisador da tela compartilhada
+    AU.analyser.getByteFrequencyData(AU.data);
+    AU.screenAnalyser.getByteFrequencyData(AU.data2);
+    const s = AU.spectrum;
+    for (let i = 0; i < 512; i++) s[i] = Math.max(AU.data[i], AU.data2[i]);
+    bass = bandAvg(s, 30, 160);       // bumbo / grave
+    mid = bandAvg(s, 250, 2000);      // voz / instrumentos
+    treble = bandAvg(s, 4000, 12000); // chimbal / brilho
+    level = bass * 0.45 + mid * 0.35 + treble * 0.2;
+  }
+
+  // tem música? (com tolerância para pausas curtas)
+  if (level > 0.025) M.silentFor = 0; else M.silentFor += dt;
+  M.active = M.silentFor < 1.2;
+  M.idle = !M.active;
+  M.activity = damp(M.activity, M.active ? 1 : 0, M.active ? 3 : 0.7, dt); // volta suave ao ambiente
+
+  // bandas com ataque rápido e soltura mais lenta
+  M.bass = damp(M.bass, bass, bass > M.bass ? 30 : 7, dt);
+  M.mid = damp(M.mid, mid, mid > M.mid ? 20 : 6, dt);
+  M.treble = damp(M.treble, treble, treble > M.treble ? 25 : 8, dt);
+  M.level = damp(M.level, level, 10, dt);
+
+  // detecção de batida do grave (onset com limiar adaptativo)
+  M.avgBass = damp(M.avgBass, bass, 2, dt);
+  const rising = bass - M.prevBass; M.prevBass = bass;
+  if (M.active && bass > 0.12 && rising > 0 && bass > M.avgBass * 1.18 + 0.03 && t - M.lastBeat > 0.22){
+    triggerBeat(t, clamp(0.6 + (bass - M.avgBass) * 4, 0.6, 1.3));
+  }
+
+  // picos / refrão: volume de curto prazo bem acima da média longa
+  M.loud = damp(M.loud, level, 4, dt);
+  M.longAvg = damp(M.longAvg, level, 0.12, dt);
+  const hypeT = M.active
+    ? clamp((M.loud - M.longAvg * 1.05) / (M.longAvg * 0.5 + 0.02), 0, 1) * 0.7 + clamp((M.loud - 0.35) * 2, 0, 0.5)
+    : 0;
+  M.hype = damp(M.hype, hypeT, hypeT > M.hype ? 6 : 1.5, dt);
+
+  M.energy = lerp(0.25, clamp(0.4 + M.level * 2.2, 0, 1.3), M.activity);
+  M.pulse = Math.max(0, M.pulse - dt * 3.2);
+  M.kick = Math.max(0, M.kick - dt * 6);
+  M.flash = Math.max(0, M.flash - dt * 1.4);
+
+  if ((meterTick++ & 1) === 0){
+    meterEls.b.style.width = Math.min(100, M.bass * 160) + '%';
+    meterEls.m.style.width = Math.min(100, M.mid * 200) + '%';
+    meterEls.t.style.width = Math.min(100, M.treble * 300) + '%';
+    const v = M.activity < 0.5 ? '🌙 Modo ambiente (sem música)' : M.hype > 0.5 ? '🔥 PICO / REFRÃO!' : '🎶 Reagindo à música';
+    if (v !== lastVibe){ meterEls.vibe.textContent = v; lastVibe = v; }
+  }
+}
+
+/* =====================================================================
+   SOUNDBOARD — efeitos sintetizados
+   ===================================================================== */
+function distCurve(k){
+  const n = 2048, c = new Float32Array(n);
+  for (let i = 0; i < n; i++){ const x = i * 2 / n - 1; c[i] = (3 + k) * x * 20 * Math.PI / 180 / (Math.PI + k * Math.abs(x)); }
+  return c;
+}
+function sfxHorn(){
+  const ctx = AU.ctx, now = ctx.currentTime;
+  const sh = ctx.createWaveShaper(); sh.curve = distCurve(30);
+  const bp = ctx.createBiquadFilter(); bp.type = 'bandpass'; bp.frequency.value = 1300; bp.Q.value = 0.6;
+  const lp = ctx.createBiquadFilter(); lp.type = 'lowpass'; lp.frequency.value = 4200;
+  const g = ctx.createGain(); g.gain.value = 0;
+  sh.connect(bp); bp.connect(lp); lp.connect(g); g.connect(AU.sfx);
+  [415, 523, 622, 830].forEach((f, i) => {
+    const o = ctx.createOscillator(); o.type = 'sawtooth';
+    o.frequency.setValueAtTime(f * (1 + (i - 1.5) * 0.004), now);
+    o.frequency.setValueAtTime(f, now + 1.25);
+    o.frequency.linearRampToValueAtTime(f * 0.82, now + 1.55);
+    o.connect(sh); o.start(now); o.stop(now + 1.6);
+  });
+  [[0, 0.15], [0.2, 0.15], [0.4, 0.15], [0.62, 0.92]].forEach(([s, d]) => {
+    g.gain.setValueAtTime(0, now + s);
+    g.gain.linearRampToValueAtTime(0.32, now + s + 0.015);
+    g.gain.setValueAtTime(0.32, now + s + d - 0.03);
+    g.gain.linearRampToValueAtTime(0, now + s + d);
+  });
+}
+function sfxApplause(){
+  const ctx = AU.ctx, now = ctx.currentTime;
+  const out = ctx.createGain(); out.gain.value = 0.9; out.connect(AU.sfx);
+  const bed = ctx.createBufferSource(); bed.buffer = AU.noise; bed.loop = true;
+  const bf = ctx.createBiquadFilter(); bf.type = 'bandpass'; bf.frequency.value = 1700; bf.Q.value = 0.5;
+  const bg = ctx.createGain();
+  bg.gain.setValueAtTime(0.0001, now); bg.gain.exponentialRampToValueAtTime(0.22, now + 0.3);
+  bg.gain.setValueAtTime(0.22, now + 2.2); bg.gain.exponentialRampToValueAtTime(0.0001, now + 3.3);
+  bed.connect(bf); bf.connect(bg); bg.connect(out); bed.start(now); bed.stop(now + 3.4);
+  for (let i = 0; i < 170; i++){
+    const tt = now + Math.pow(Math.random(), 1.25) * 3.0;
+    const s = ctx.createBufferSource(); s.buffer = AU.noise;
+    const f = ctx.createBiquadFilter(); f.type = 'bandpass'; f.frequency.value = 800 + Math.random() * 2400; f.Q.value = 1.4 + Math.random() * 2;
+    const g = ctx.createGain(); const fade = (tt - now) > 2.2 ? 0.4 : 1;
+    g.gain.setValueAtTime(0.0001, tt);
+    g.gain.exponentialRampToValueAtTime((0.3 + Math.random() * 0.5) * fade, tt + 0.004);
+    g.gain.exponentialRampToValueAtTime(0.0001, tt + 0.06 + Math.random() * 0.05);
+    s.connect(f); f.connect(g); g.connect(out); s.start(tt, Math.random() * 1.5, 0.15);
+  }
+  [0.35, 1.3].forEach((d) => { // assobios de torcida
+    const o = ctx.createOscillator(); o.type = 'sine';
+    const g = ctx.createGain(); const t0 = now + d;
+    o.frequency.setValueAtTime(1500, t0); o.frequency.exponentialRampToValueAtTime(2700, t0 + 0.18);
+    o.frequency.setValueAtTime(2700, t0 + 0.3); o.frequency.exponentialRampToValueAtTime(1900, t0 + 0.55);
+    g.gain.setValueAtTime(0.0001, t0); g.gain.exponentialRampToValueAtTime(0.1, t0 + 0.05);
+    g.gain.exponentialRampToValueAtTime(0.0001, t0 + 0.6);
+    o.connect(g); g.connect(out); o.start(t0); o.stop(t0 + 0.65);
+  });
+}
+function sfxBass(){
+  const ctx = AU.ctx, now = ctx.currentTime;
+  const o = ctx.createOscillator(); o.type = 'sine';
+  o.frequency.setValueAtTime(170, now); o.frequency.exponentialRampToValueAtTime(45, now + 0.3);
+  o.frequency.exponentialRampToValueAtTime(32, now + 2.0);
+  const sh = ctx.createWaveShaper(); sh.curve = distCurve(10);
+  const lp = ctx.createBiquadFilter(); lp.type = 'lowpass'; lp.frequency.value = 520;
+  const g = ctx.createGain();
+  g.gain.setValueAtTime(0.0001, now); g.gain.exponentialRampToValueAtTime(1.0, now + 0.01);
+  g.gain.exponentialRampToValueAtTime(0.55, now + 0.45); g.gain.exponentialRampToValueAtTime(0.0001, now + 2.3);
+  o.connect(sh); sh.connect(lp); lp.connect(g); g.connect(AU.sfx); o.start(now); o.stop(now + 2.4);
+  const n = ctx.createBufferSource(); n.buffer = AU.noise;
+  const hp = ctx.createBiquadFilter(); hp.type = 'highpass'; hp.frequency.value = 2500;
+  const ng = ctx.createGain(); ng.gain.setValueAtTime(0.5, now); ng.gain.exponentialRampToValueAtTime(0.0001, now + 0.05);
+  n.connect(hp); hp.connect(ng); ng.connect(AU.sfx); n.start(now); n.stop(now + 0.06);
+}
+function sfxVictory(){
+  const ctx = AU.ctx, now = ctx.currentTime;
+  const out = ctx.createGain(); out.gain.value = 0.5;
+  const lp = ctx.createBiquadFilter(); lp.type = 'lowpass'; lp.frequency.value = 3500;
+  out.connect(lp); lp.connect(AU.sfx);
+  const notes = [[523.25, 0, 0.14], [659.25, 0.15, 0.14], [783.99, 0.3, 0.14], [1046.5, 0.45, 0.3],
+    [783.99, 0.8, 0.12], [1046.5, 0.95, 1.3], [659.25, 0.95, 1.3], [523.25, 0.95, 1.3]];
+  notes.forEach(([f, s, d]) => {
+    ['square', 'triangle'].forEach((type, k) => {
+      const o = ctx.createOscillator(); o.type = type; o.frequency.value = f * (k ? 2 : 1);
+      const g = ctx.createGain(); const t0 = now + s;
+      g.gain.setValueAtTime(0.0001, t0); g.gain.exponentialRampToValueAtTime(k ? 0.12 : 0.22, t0 + 0.02);
+      g.gain.setValueAtTime(k ? 0.12 : 0.22, t0 + d * 0.7); g.gain.exponentialRampToValueAtTime(0.0001, t0 + d);
+      o.connect(g); g.connect(out); o.start(t0); o.stop(t0 + d + 0.05);
+    });
+  });
+  const n = ctx.createBufferSource(); n.buffer = AU.noise;
+  const hp = ctx.createBiquadFilter(); hp.type = 'highpass'; hp.frequency.value = 6000;
+  const ng = ctx.createGain(); const t0 = now + 0.95;
+  ng.gain.setValueAtTime(0.0001, t0); ng.gain.exponentialRampToValueAtTime(0.35, t0 + 0.01);
+  ng.gain.exponentialRampToValueAtTime(0.0001, t0 + 1.6);
+  n.connect(hp); hp.connect(ng); ng.connect(AU.sfx); n.start(t0); n.stop(t0 + 1.7);
+}
+const SFX = [sfxHorn, sfxApplause, sfxBass, sfxVictory];
+
+function playSfx(i, fromNet = false){
+  initAudio();
+  if (AU.ctx && AU.noise){ try{ SFX[i](); }catch(e){ console.warn(e); } }
+  const t = clock.elapsedTime;
+  if (i === 0){ M.flash = 1; M.flashColor.setRGB(1.6, 0.05, 0.1); laserBoost = 1.6; speakerBoom = 0.7; triggerBeat(t, 1); spawnShock(0, 1.05, -9, shockCol.setRGB(1, 0.1, 0.15), 9); }
+  if (i === 1){ M.flash = 0.5; M.flashColor.setRGB(1.4, 1.4, 1.4); burstConfetti(140, 0, 10, -9, 16); }
+  if (i === 2){ M.flash = 1; M.flashColor.setRGB(0.9, 0.2, 1.8); camShake = 0.7; speakerBoom = 1.4; triggerBeat(t, 1.3); laserBoost = 1;
+    spawnShock(0, 0.16, 8, shockCol.setRGB(0.6, 0.2, 1), 15, 1); spawnShock(0, 1.05, -9, shockCol, 8, 0.8); }
+  if (i === 3){ M.flash = 1; M.flashColor.setRGB(1.8, 1.3, 0.2); burstConfetti(220, 0, 11, -9, 18); burstConfetti(220, 0, 11, 8, 18); laserBoost = 2; speakerBoom = 0.9;
+    spawnShock(0, 1.05, -9, shockCol.setRGB(1, 0.75, 0.1), 10); spawnShock(0, 0.16, 8, shockCol, 14, 0.9); }
+  const btn = document.querySelector(`.sfx[data-sfx="${i}"]`);
+  if (btn){ btn.classList.add('hit'); setTimeout(() => btn.classList.remove('hit'), 220); }
+  if (!fromNet && $('chkSyncFx').checked) broadcast({ t: 'fx', i, mid: Math.random().toString(36).slice(2) });
+}
+
+/* Música MP3 local */
+let musicEl = null, musicNode = null;
+function updatePlayBtn(){ $('btnPlay').textContent = (musicEl && !musicEl.paused) ? '⏸ Pausar' : '▶️ Tocar'; }
+$('inMp3').addEventListener('change', (e) => {
+  const f = e.target.files[0]; if (!f) return;
+  initAudio(); if (!AU.ctx) return;
+  if (musicEl){ musicEl.pause(); try{ musicNode.disconnect(); }catch{} URL.revokeObjectURL(musicEl.src); }
+  musicEl = new Audio();
+  musicEl.src = URL.createObjectURL(f);
+  musicEl.loop = $('chkLoop').checked;
+  musicNode = AU.ctx.createMediaElementSource(musicEl);
+  musicNode.connect(AU.music);
+  musicEl.onended = updatePlayBtn; musicEl.onpause = updatePlayBtn; musicEl.onplay = updatePlayBtn;
+  musicEl.play().catch(err => toast('Não consegui tocar: ' + err.message));
+  $('trackName').textContent = '🎵 ' + f.name;
+  sendMusicToFriends();
+  toast('🎶 Tocando na pista: ' + f.name);
+  e.target.value = '';
+});
+$('btnPlay').addEventListener('click', () => {
+  if (!musicEl){ $('inMp3').click(); return; }
+  initAudio();
+  if (musicEl.paused) musicEl.play(); else musicEl.pause();
+});
+$('btnStopMusic').addEventListener('click', () => { if (musicEl){ musicEl.pause(); musicEl.currentTime = 0; } });
+$('chkLoop').addEventListener('change', (e) => { if (musicEl) musicEl.loop = e.target.checked; });
+$('volMusic').addEventListener('input', (e) => { if (AU.music) AU.music.gain.value = +e.target.value; });
+$('volSfx').addEventListener('input', (e) => { if (AU.sfx) AU.sfx.gain.value = +e.target.value; });
+
+/* =====================================================================
+   TELÃO: COMPARTILHAMENTO DE TELA + ÁUDIO (getDisplayMedia)
+   ===================================================================== */
+const screenVideo = document.createElement('video');
+screenVideo.muted = true; screenVideo.playsInline = true; screenVideo.autoplay = true;
+let screenStream = null, screenIsLocal = false, screenAudioNode = null, videoTex = null;
+
+function fitScreen(){
+  const vw = screenVideo.videoWidth, vh = screenVideo.videoHeight;
+  if (!screenStream || !vw || !vh){ screenMesh.scale.set(SCR.w, SCR.h, 1); return; }
+  const a = vw / vh; let w = SCR.w, h = SCR.w / a;
+  if (h > SCR.h){ h = SCR.h; w = h * a; }
+  screenMesh.scale.set(w, h, 1);
+}
+screenVideo.addEventListener('loadedmetadata', fitScreen);
+screenVideo.addEventListener('resize', fitScreen);
+
+/* Áudio da MINHA tela compartilhada: analisador + monitor opcional + envio ao amigo */
+function attachScreenAudio(stream){
+  if (screenAudioNode){ try{ screenAudioNode.disconnect(); }catch{} screenAudioNode = null; }
+  if (!stream.getAudioTracks().length){
+    toast('Tela sem áudio. Na janela do Chrome, ative “Compartilhar áudio” (funciona melhor compartilhando uma ABA).', 6500);
+    return;
+  }
+  initAudio(); if (!AU.ctx) return;
+  if (AU.ctx.state === 'suspended') AU.ctx.resume();
+  screenAudioNode = AU.ctx.createMediaStreamSource(stream);
+  screenAudioNode.connect(AU.screenAnalyser); // luzes reagem
+  screenAudioNode.connect(AU.screenOut);      // ouvir aqui (opcional, checkbox)
+  screenAudioNode.connect(AU.screenSend);     // vai junto no stream para o amigo
+}
+
+/* ---------- REPRODUÇÃO: vídeo do telão + áudio remoto, com desbloqueio real por clique ---------- */
+// o <video> fica no DOM (minúsculo) para o Chrome não pausá-lo "para economizar energia"
+screenVideo.style.cssText = 'position:fixed;left:0;bottom:0;width:2px;height:2px;opacity:0.01;pointer-events:none;z-index:-1';
+document.body.appendChild(screenVideo);
+
+const pendingPlay = new Set();   // elementos que o navegador bloqueou
+function showUnlock(on){ $('unlockMsg').classList.toggle('show', on); }
+function tryPlay(el){
+  if (!el.srcObject) return;
+  const p = el.play();
+  if (p && p.catch) p.catch((err) => {
+    if (err && err.name === 'NotAllowedError'){ pendingPlay.add(el); showUnlock(true); dlog('Navegador bloqueou o play automático — esperando um clique', 'warn'); }
+    else if (err && err.name === 'AbortError'){ setTimeout(() => { if (el.paused && el.srcObject) tryPlay(el); }, 250); }
+    else console.warn('play():', err);
+  });
+}
+function onMediaPlaying(e){
+  pendingPlay.delete(e.target); if (!pendingPlay.size) showUnlock(false);
+  if (e.target === screenVideo) dlog(`▶️ Telão tocando (${screenVideo.videoWidth}×${screenVideo.videoHeight})`, 'ok');
+  else dlog('🔊 Áudio do amigo tocando', 'ok');
+}
+screenVideo.addEventListener('playing', onMediaPlaying);
+screenVideo.addEventListener('pause', () => {
+  setTimeout(() => { if (screenStream && screenVideo.srcObject && screenVideo.paused) tryPlay(screenVideo); }, 200);
+});
+function unlockMedia(){
+  initAudio();
+  if (AU.ctx && AU.ctx.state === 'suspended') AU.ctx.resume();
+  for (const el of [...pendingPlay]){
+    if (!el.srcObject){ pendingPlay.delete(el); continue; }
+    el.play().then(() => { pendingPlay.delete(el); if (!pendingPlay.size) showUnlock(false); })
+      .catch((err) => console.warn('desbloqueio play():', err));
+  }
+  if (!pendingPlay.size) showUnlock(false);
+}
+window.addEventListener('pointerdown', unlockMedia, true);
+window.addEventListener('keydown', unlockMedia, true);
+
+/* Áudio que chega do amigo: <audio> dedicado, muted = false (caminho mais confiável no Chrome) */
+const remoteAudio = new Map();   // idDoAmigo -> { el, src, stream, trackId }
+function setRemoteAudio(from, rs){
+  let ra = remoteAudio.get(from);
+  if (!ra){
+    const el = document.createElement('audio');
+    el.autoplay = true; el.playsInline = true; el.style.display = 'none';
+    el.addEventListener('playing', onMediaPlaying);
+    document.body.appendChild(el);
+    ra = { el, src: null, stream: null, trackId: null };
+    remoteAudio.set(from, ra);
+  }
+  if (ra.el.srcObject !== rs) ra.el.srcObject = rs;
+  ra.el.muted = false;
+  ra.el.volume = clamp(+$('volScreen').value, 0, 1);
+  ra.stream = rs;
+  if (rs.getAudioTracks().length) tryPlay(ra.el);
+  // analisador (luzes reagem ao som do amigo) sem tocar de novo → sem som duplicado
+  const at = rs.getAudioTracks()[0];
+  if (at && ra.trackId !== at.id){
+    if (ra.src){ try{ ra.src.disconnect(); }catch{} }
+    ra.src = null; ra.trackId = at.id;
+    initAudio();
+    if (AU.ctx){
+      try{ ra.src = AU.ctx.createMediaStreamSource(new MediaStream([at])); ra.src.connect(AU.screenAnalyser); }
+      catch(e){ console.warn('analisador remoto:', e); }
+    }
+  }
+}
+function removeRemoteAudio(from, rs){
+  const ra = remoteAudio.get(from); if (!ra) return;
+  if (rs && ra.stream !== rs) return;
+  if (ra.src){ try{ ra.src.disconnect(); }catch{} }
+  ra.el.srcObject = null; pendingPlay.delete(ra.el); ra.el.remove();
+  remoteAudio.delete(from);
+  if (!pendingPlay.size) showUnlock(false);
+}
+
+function setScreenButtons(){
+  if (!screenStream){
+    $('btnShare').textContent = '📺 Compartilhar Tela no Telão';
+    $('btnStopShare').textContent = '⏹ Parar compartilhamento';
+    $('btnStopShare').classList.add('hidden');
+  } else if (screenIsLocal){
+    $('btnShare').textContent = '🔁 Trocar tela';
+    $('btnStopShare').textContent = '⏹ Parar compartilhamento';
+    $('btnStopShare').classList.remove('hidden');
+  } else {
+    $('btnShare').textContent = '📺 Compartilhar minha tela';
+    $('btnStopShare').textContent = '⏹ Fechar tela do amigo';
+    $('btnStopShare').classList.remove('hidden');
+  }
+}
+
+/* Coloca um stream (meu ou do amigo) na textura do telão */
+function applyScreenStream(stream, local, who){
+  const prev = screenStream, prevLocal = screenIsLocal;
+  if (prev && prev !== stream && prevLocal){
+    prev.getTracks().forEach(tr => tr.stop());           // troquei de tela, ou o amigo assumiu o telão
+    if (!local){
+      broadcast({ t: 'screenStop', sid: NET.shareId }); NET.shareId = null;
+      if (screenAudioNode){ try{ screenAudioNode.disconnect(); }catch{} screenAudioNode = null; }
+    }
+  }
+  if (local) NET.inFrom = null;
+  NET.dismissed = null;
+  screenStream = stream; screenIsLocal = local;
+  screenVideo.muted = true;   // o som vai por WebAudio (local) ou <audio> (remoto): sem eco duplicado
+  screenVideo.srcObject = stream;
+  tryPlay(screenVideo);
+  if (videoTex) videoTex.dispose();
+  videoTex = new THREE.VideoTexture(screenVideo);
+  videoTex.colorSpace = THREE.SRGBColorSpace;
+  videoTex.minFilter = THREE.LinearFilter; videoTex.generateMipmaps = false;
+  screenMat.map = videoTex; screenMat.needsUpdate = true; screenFade = 0;
+  fitScreen();
+  if (local) attachScreenAudio(stream);
+  watchVideoTrack(stream);
+  remoteWatch.misses = 0; remoteWatch.since = performance.now();
+  setScreenButtons();
+  toast(local ? '📺 Sua tela está no telão (e indo para o amigo)!' : `📺 ${who} está compartilhando a tela`);
+  if (!local && prevLocal) sendMediaToAll(); // minha tela saiu do ar, mas a música continua indo para o amigo
+}
+
+/* Faixas que chegam depois (ex.: áudio antes do vídeo) → reaplica no mesmo telão */
+function refreshScreenStream(stream){
+  if (screenStream !== stream) return;
+  if (screenVideo.srcObject !== stream) screenVideo.srcObject = stream;
+  tryPlay(screenVideo);
+  watchVideoTrack(stream);
+  fitScreen();
+}
+
+const watchedTracks = new WeakSet();
+function watchVideoTrack(stream){
+  for (const vt of stream.getVideoTracks()){
+    if (watchedTracks.has(vt)) continue;
+    watchedTracks.add(vt);
+    vt.addEventListener('ended', () => {
+      if (screenStream !== stream) return;
+      stopShare(screenIsLocal);   // local: "Parar" na barra do Chrome → avisa o amigo | remoto: a tela do amigo acabou
+    });
+  }
+}
+
+async function startShare(){
+  if (!navigator.mediaDevices || !navigator.mediaDevices.getDisplayMedia){
+    toast('Compartilhamento indisponível. Abra pelo Chrome/Edge via https:// ou localhost (veja as instruções).', 6000);
+    return;
+  }
+  initAudio();
+  try{
+    const stream = await navigator.mediaDevices.getDisplayMedia({ video: true, audio: true });
+    NET.shareId = Math.random().toString(36).slice(2, 10);
+    applyScreenStream(stream, true, 'Você');
+    broadcast({ t: 'screenStart', sid: NET.shareId, n: myName });
+    sendMediaToAll();   // vídeo da tela + áudio (música + som da tela) no MESMO stream
+  }catch(err){
+    if (err && err.name === 'NotAllowedError') toast('Compartilhamento cancelado.');
+    else toast('Erro ao compartilhar: ' + (err && err.message ? err.message : err), 5000);
+  }
+}
+
+function stopShare(notify = true){
+  if (!screenStream) return;
+  const wasLocal = screenIsLocal;
+  if (wasLocal){
+    screenStream.getTracks().forEach(tr => tr.stop());
+    if (notify) broadcast({ t: 'screenStop', sid: NET.shareId });
+    NET.shareId = null;
+    if (screenAudioNode){ try{ screenAudioNode.disconnect(); }catch{} screenAudioNode = null; }
+  } else {
+    NET.dismissed = screenStream;   // não reabrir sozinho este mesmo stream
+    NET.inFrom = null;
+  }
+  screenStream = null; screenVideo.srcObject = null;
+  pendingPlay.delete(screenVideo); if (!pendingPlay.size) showUnlock(false);
+  screenMat.map = idleTex; screenMat.needsUpdate = true; screenFade = 0;
+  if (videoTex){ videoTex.dispose(); videoTex = null; }
+  fitScreen();
+  setScreenButtons();
+  if (wasLocal) sendMediaToAll();   // tela parou: se houver música, o amigo continua ouvindo (só áudio)
+}
+$('btnShare').addEventListener('click', startShare);
+$('btnStopShare').addEventListener('click', () => stopShare());
+$('chkMonitor').addEventListener('change', updateScreenGains);
+$('volScreen').addEventListener('input', updateScreenGains);
+
+/* Tela de espera animada (antes de compartilhar) */
+function drawIdleScreen(t){
+  const g = ictx, W = 1024, H = 576, hue = (t * 18) % 360;
+  const gr = g.createLinearGradient(0, 0, W, H);
+  gr.addColorStop(0, `hsl(${hue},85%,14%)`); gr.addColorStop(1, `hsl(${(hue + 90) % 360},85%,7%)`);
+  g.fillStyle = gr; g.fillRect(0, 0, W, H);
+  g.strokeStyle = `hsla(${(hue + 180) % 360},100%,60%,.25)`; g.lineWidth = 2;
+  for (let i = 0; i < 14; i++){
+    const y = 380 + Math.pow((i + (t * 2) % 1) / 14, 2) * 200;
+    g.beginPath(); g.moveTo(0, y); g.lineTo(W, y); g.stroke();
+  }
+  for (let i = -10; i <= 10; i++){ g.beginPath(); g.moveTo(512 + i * 20, 380); g.lineTo(512 + i * 140, 576); g.stroke(); }
+  const N = 48, bw = W / N, spec = AU.spectrum;
+  for (let i = 0; i < N; i++){
+    let v = spec ? spec[Math.floor(Math.pow(i / N, 1.6) * 200) + 1] / 255 : 0;
+    v = Math.max(v, (0.12 + 0.1 * Math.sin(t * 1.2 + i * 0.3)) * (1 - M.activity));
+    const h = v * 240;
+    g.fillStyle = `hsl(${(hue + i * 6) % 360},100%,60%)`;
+    g.fillRect(i * bw + 3, H - h, bw - 6, h);
+  }
+  g.textAlign = 'center'; g.textBaseline = 'middle';
+  g.font = '900 128px "Segoe UI", sans-serif';
+  g.shadowColor = '#ff2bd6'; g.shadowBlur = 35 + M.pulse * 25; g.fillStyle = '#fff';
+  g.fillText(screenTitle, 512, 205, 960);
+  g.shadowBlur = 0; drawEmblem(g, 512, 82, 120);
+  g.shadowColor = '#19f0ff'; g.shadowBlur = 20; g.fillStyle = '#fff';
+  g.font = '800 44px "Segoe UI", sans-serif'; g.shadowColor = '#19f0ff'; g.shadowBlur = 20;
+  g.fillText(screenSub, 512, 290, 960);
+  g.shadowBlur = 0; g.font = '500 24px "Segoe UI", sans-serif'; g.fillStyle = 'rgba(255,255,255,.75)';
+  g.fillText('Clique em “Compartilhar Tela no Telão” para projetar aqui', 512, 345);
+  idleTex.needsUpdate = true;
+}
+
+/* Cor média do telão → luz ambiente do palco */
+const sampCan = document.createElement('canvas'); sampCan.width = sampCan.height = 4;
+const sampCtx = sampCan.getContext('2d', { willReadFrequently: true });
+function sampleScreen(){
+  try{
+    const src = screenStream ? screenVideo : idleCanvas;
+    if (screenStream && screenVideo.readyState < 2) return;
+    sampCtx.drawImage(src, 0, 0, 4, 4);
+    const d = sampCtx.getImageData(0, 0, 4, 4).data;
+    let r = 0, g = 0, b = 0;
+    for (let i = 0; i < 64; i += 4){ r += d[i]; g += d[i + 1]; b += d[i + 2]; }
+    screenLight.color.setRGB(r / 4080, g / 4080, b / 4080, THREE.SRGBColorSpace);
+  }catch{}
+}
+
+/* =====================================================================
+   MULTIPLAYER (PeerJS) — topologia em árvore com retransmissão
+   ===================================================================== */
+const PREFIX = 'baile3d-live-v1-';
+const APP_VERSION = 'v12 · 13/12 skins+cutscene';
+$('appVer').textContent = APP_VERSION;
+/* Registro de diagnóstico: aparece na tela (🩺) e no console com o prefixo [BAGUAL] */
+function dlog(msg, level = 'info'){
+  const fn = level === 'error' ? 'error' : level === 'warn' ? 'warn' : 'log';
+  console[fn]('[BAGUAL]', msg);
+  const box = $('diagLog'); if (!box) return;
+  const line = document.createElement('div');
+  line.className = level === 'error' ? 'e' : level === 'warn' ? 'w' : level === 'ok' ? 'ok' : '';
+  line.textContent = new Date().toLocaleTimeString('pt-BR') + '  ' + msg;
+  box.prepend(line);
+  while (box.childNodes.length > 80) box.lastChild.remove();
+  if (level === 'error') $('diagBox').classList.remove('hidden');
+}
+const nameOf = (id) => ((NET.remotes.get(id) || {}).name) || ('amigo ' + String(id).slice(-6));
+$('btnDiag').addEventListener('click', (e) => { $('diagBox').classList.toggle('hidden'); e.currentTarget.blur(); });
+dlog('Jogo carregado — versão ' + APP_VERSION, 'ok');
+
+/* Monitora a conexão de mídia (ICE) e mede quantos dados passam de verdade */
+function monitorPc(call, label, dir, tries = 0){
+  const pc = call.peerConnection;
+  if (!pc){ if (tries < 20) setTimeout(() => monitorPc(call, label, dir, tries + 1), 250); return; }
+  let statsDone = false;
+  pc.addEventListener('iceconnectionstatechange', () => {
+    const st = pc.iceConnectionState;
+    dlog(`Conexão de mídia ${label}: ${st}`, st === 'failed' ? 'error' : st === 'connected' || st === 'completed' ? 'ok' : 'info');
+    if (st === 'failed') dlog('❌ A rede bloqueou o vídeo/áudio (NAT/firewall/VPN). Teste em outra rede (ex.: 4G roteado) ou desligue VPN/antivírus.', 'error');
+    if ((st === 'connected' || st === 'completed') && !statsDone){
+      statsDone = true;
+      setTimeout(() => reportStats(pc, label, dir), 4000);
+      setTimeout(() => reportStats(pc, label, dir), 12000);
+    }
+  });
+}
+async function reportStats(pc, label, dir){
+  if (pc.connectionState === 'closed') return;
+  try{
+    const st = await pc.getStats();
+    let vb = 0, ab = 0, fr = 0;
+    st.forEach((r) => {
+      if (dir === 'in' && r.type === 'inbound-rtp'){
+        if (r.kind === 'video'){ vb += r.bytesReceived || 0; fr += r.framesDecoded || 0; }
+        else if (r.kind === 'audio') ab += r.bytesReceived || 0;
+      }
+      if (dir === 'out' && r.type === 'outbound-rtp'){
+        if (r.kind === 'video'){ vb += r.bytesSent || 0; fr += r.framesEncoded || 0; }
+        else if (r.kind === 'audio') ab += r.bytesSent || 0;
+      }
+    });
+    const txt = `${dir === 'in' ? '📥 Recebido de' : '📤 Enviado para'} ${label}: vídeo ${Math.round(vb / 1024)} KB (${fr} quadros), áudio ${Math.round(ab / 1024)} KB`;
+    dlog(txt, vb + ab === 0 ? 'warn' : 'ok');
+  }catch(e){ dlog('Não consegui ler as estatísticas: ' + e.message, 'warn'); }
+}
+const NET = {
+  peer: null, code: null, conns: new Map(), seen: new Set(), remotes: new Map(), autoJoinDone: false,
+  inCalls: new Map(),    // idDoAmigo -> { call, stream } chamadas de mídia recebidas
+  dismissed: null,       // stream do amigo que eu fechei manualmente
+  inFrom: null,          // id real do amigo que está me mandando a tela
+  shareId: null,         // id da minha sessão de compartilhamento atual
+  expect: new Map()      // idDoAmigo -> timer (amigo avisou que está compartilhando)
+};
+const remoteWatch = { misses: 0, since: 0, requests: 0 };
+const ICE_CONFIG = { iceServers: [
+  { urls: ['stun:stun.l.google.com:19302', 'stun:stun1.l.google.com:19302'] },
+  { urls: ['turn:eu-0.turn.peerjs.com:3478', 'turn:us-0.turn.peerjs.com:3478'], username: 'peerjs', credential: 'peerjsp' }
+]};
+
+function makeCode(){
+  const s = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789'; let c = '';
+  for (let i = 0; i < 6; i++) c += s[Math.floor(Math.random() * s.length)];
+  return c;
+}
+function setNetStatus(txt, cls = ''){ const el = $('netStatus'); el.textContent = txt; el.className = cls; }
+function refreshNetStatus(){
+  const n = NET.conns.size;
+  if (!NET.peer || NET.peer.disconnected) return;
+  setNetStatus(n ? `🟢 Online • ${n} conexão(ões) direta(s)` : '🟢 Online — passe o código para seu amigo', 'ok');
+}
+function broadcast(d){ for (const c of NET.conns.values()) if (c.open) try{ c.send(d); }catch{} }
+function relay(d, from){ for (const c of NET.conns.values()) if (c !== from && c.open) try{ c.send(d); }catch{} }
+
+function netInit(){
+  if (typeof window.Peer === 'undefined'){
+    setNetStatus('⚠️ PeerJS não carregou (sem internet ou bloqueado).', 'err'); return;
+  }
+  NET.code = makeCode();
+  const peer = NET.peer = new window.Peer(PREFIX + NET.code, { debug: 1, config: ICE_CONFIG });
+  peer.on('open', () => {
+    $('roomCode').textContent = NET.code;
+    refreshNetStatus();
+    const m = location.hash.match(/sala=([A-Za-z0-9]+)/);
+    if (m && !NET.autoJoinDone){ NET.autoJoinDone = true; setTimeout(() => joinRoom(m[1]), 400); }
+  });
+  peer.on('connection', (conn) => setupConn(conn));
+  peer.on('call', (call) => handleIncomingCall(call));
+  peer.on('disconnected', () => {
+    setNetStatus('🟡 Reconectando ao servidor…');
+    setTimeout(() => { if (!peer.destroyed) peer.reconnect(); }, 1500);
+  });
+  peer.on('error', (err) => {
+    console.warn('PeerJS:', err.type, err);
+    if (err.type === 'unavailable-id'){ peer.destroy(); netInit(); return; }
+    if (err.type === 'peer-unavailable'){ toast('❌ Sala não encontrada. Confira o código (e se o anfitrião está com o jogo aberto).', 5000); refreshNetStatus(); return; }
+    if (err.type === 'network' || err.type === 'server-error' || err.type === 'socket-error'){ setNetStatus('🔴 Sem conexão com o servidor PeerJS. Tentando de novo…', 'err'); return; }
+    toast('Rede: ' + err.type);
+  });
+}
+
+function setupConn(conn){
+  conn.on('open', () => {
+    if (NET.conns.has(conn.peer) && NET.conns.get(conn.peer) !== conn){ conn.close(); return; }
+    NET.conns.set(conn.peer, conn);
+    refreshNetStatus();
+    toast('🤝 Amigo conectado à sala!');
+    try{ conn.send(myStateMsg()); }catch{}
+    try{ conn.send({ t: 'hello', v: APP_VERSION }); }catch{}
+    dlog(`🤝 Conectado com ${nameOf(conn.peer)}`, 'ok');
+    conn._helloOk = false;
+    setTimeout(() => {
+      if (conn.open && !conn._helloOk){
+        dlog('⚠️ O amigo está com uma versão ANTIGA do jogo. Peça para ele recarregar com Ctrl+F5.', 'error');
+        toast('⚠️ Seu amigo está com uma versão antiga — peça Ctrl+F5', 7000);
+      }
+    }, 6000);
+    // amigo acabou de entrar: recebe minha tela e/ou minha música na hora
+    if (screenStream && screenIsLocal){ try{ conn.send({ t: 'screenStart', sid: NET.shareId, n: myName }); }catch{} }
+    if (hasOutgoingMedia()) setTimeout(() => sendMediaTo(conn.peer), 300);
+  });
+  conn.on('data', (d) => onNetData(d, conn));
+  conn.on('close', () => {
+    if (NET.conns.get(conn.peer) === conn) NET.conns.delete(conn.peer);
+    closeOutLink(conn.peer, false); closeInLink(conn.peer);
+    const ic = NET.inCalls.get(conn.peer);
+    if (ic){ NET.inCalls.delete(conn.peer); try{ ic.call.close(); }catch{} }
+    if (NET.inFrom === conn.peer && screenStream && !screenIsLocal) stopShare(false); // amigo saiu → telão volta
+    removeRemoteAudio(conn.peer);
+    clearExpect(conn.peer);
+    refreshNetStatus();
+  });
+  conn.on('error', (e) => console.warn('conn', e));
+}
+
+function onNetData(d, conn){
+  if (!d || typeof d !== 'object') return;
+  if (d.t === 's'){
+    if (!NET.peer || d.id === NET.peer.id || typeof d.id !== 'string') return;
+    upsertRemote(d); relay(d, conn);
+  } else if (d.t === 'fx'){
+    if (!d.mid || NET.seen.has(d.mid)) return;
+    NET.seen.add(d.mid); if (NET.seen.size > 500) NET.seen = new Set([...NET.seen].slice(-200));
+    const i = +d.i; if (i >= 0 && i < 4 && $('chkSyncFx').checked) playSfx(i, true);
+    relay(d, conn);
+  } else if (d.t === 'rtc'){
+    onRtcSignal(d, conn);
+  } else if (d.t === 'hello'){
+    conn._helloOk = true;
+    if (d.v !== APP_VERSION){
+      dlog(`⚠️ Versões diferentes: você ${APP_VERSION} | amigo ${String(d.v).slice(0, 30)}. Os dois devem recarregar com Ctrl+F5.`, 'error');
+      toast('⚠️ Você e o amigo estão com versões diferentes do jogo — Ctrl+F5 nos dois', 7000);
+    } else dlog('✅ Mesma versão do jogo que o amigo', 'ok');
+  } else if (d.t === 'screenStart'){
+    // o amigo (conexão direta) começou/trocou a tela: espero a chamada de mídia e cobro se não chegar
+    const who = (NET.remotes.get(conn.peer) || {}).name || String(d.n || 'Seu amigo').slice(0, 16);
+    toast(`📡 Recebendo a tela de ${who}…`);
+    expectScreenFrom(conn.peer);
+  } else if (d.t === 'screenStop'){
+    clearExpect(conn.peer);
+    if (screenStream && !screenIsLocal && NET.inFrom === conn.peer){
+      stopShare(false);
+      toast('📺 O amigo parou de compartilhar a tela');
+    }
+  } else if (d.t === 'screenRequest'){
+    // o amigo não recebeu (ou travou): reenvio minha tela/música para ele
+    if (hasOutgoingMedia()) sendMediaTo(conn.peer);
+  }
+}
+
+function joinRoom(raw){
+  if (!NET.peer || NET.peer.disconnected){ toast('Ainda conectando ao servidor… tente em alguns segundos.'); return; }
+  const code = String(raw || '').trim().toUpperCase().replace(/[^A-Z0-9]/g, '');
+  if (code.length < 4){ toast('Digite o código da sala do seu amigo.'); return; }
+  if (code === NET.code){ toast('Esse é o SEU código 😅 — passe ele para o amigo.'); return; }
+  const id = PREFIX + code;
+  if (NET.conns.has(id)){ toast('Você já está nessa sala.'); return; }
+  setNetStatus('🟡 Entrando na sala ' + code + '…');
+  const conn = NET.peer.connect(id, { reliable: true, serialization: 'json' });
+  setupConn(conn);
+  setTimeout(() => { if (!conn.open){ refreshNetStatus(); } }, 10000);
+}
+
+/* =====================================================================
+   LINK DE MÍDIA DIRETO
+   A tela/música vai por uma conexão WebRTC própria, negociada pelo canal de dados
+   que JÁ está aberto entre vocês (o mesmo que sincroniza os bonecos).
+   Não depende do servidor do PeerJS, então funciona igual nos dois sentidos.
+   ===================================================================== */
+const LINKS_OUT = new Map();  // idDoAmigo -> { pc, lid, pending, remoteSet }  (minha mídia indo)
+const LINKS_IN = new Map();   // idDoAmigo -> { pc, lid, pending, remoteSet, tracks, stream } (mídia dele chegando)
+
+function sendTo(peerId, msg){
+  const c = NET.conns.get(peerId);
+  if (!c || !c.open){ dlog(`Sem canal aberto com ${nameOf(peerId)} para sinalizar`, 'warn'); return false; }
+  try{ c.send(msg); return true; }catch(e){ dlog('Falha ao enviar sinal: ' + e.message, 'warn'); return false; }
+}
+function flushCandidates(link){
+  for (const c of link.pending) link.pc.addIceCandidate(c).catch(e => dlog('Candidato ICE recusado: ' + e.message, 'warn'));
+  link.pending.length = 0;
+}
+function watchLink(pc, label, dir, onDead){
+  let statsDone = false, deadTimer = null;
+  pc.addEventListener('connectionstatechange', () => {
+    const st = pc.connectionState;
+    dlog(`Mídia ${dir === 'in' ? 'de' : 'para'} ${label}: ${st}`, st === 'failed' ? 'error' : st === 'connected' ? 'ok' : 'info');
+    if (st === 'connected'){
+      clearTimeout(deadTimer);
+      if (!statsDone){ statsDone = true; setTimeout(() => reportStats(pc, label, dir), 4000); setTimeout(() => reportStats(pc, label, dir), 12000); }
+    }
+    if (st === 'failed'){
+      dlog('❌ A rede bloqueou a mídia (NAT/firewall/VPN/antivírus). Teste outra rede, ex.: 4G roteado do celular.', 'error');
+      if (onDead) onDead();
+    }
+    if (st === 'disconnected'){ clearTimeout(deadTimer); deadTimer = setTimeout(() => { if (pc.connectionState === 'disconnected' && onDead) onDead(); }, 6000); }
+  });
+}
+
+/* ---------- ENVIO: stream único = vídeo da tela + áudio (música + som da tela) ---------- */
+function hasOutgoingMedia(){ return !!(screenStream && screenIsLocal) || !!musicEl; }
+function buildOutStream(){
+  const tracks = [];
+  if (screenStream && screenIsLocal) tracks.push(...screenStream.getVideoTracks().filter(t => t.readyState === 'live'));
+  initAudio();
+  if (AU.sendDest) tracks.push(...AU.sendDest.stream.getAudioTracks());
+  return new MediaStream(tracks);
+}
+async function sendMediaTo(peerId, override = null, kindOverride = null){
+  const conn = NET.conns.get(peerId);
+  if (!conn || !conn.open){ dlog(`Não enviei para ${nameOf(peerId)}: canal fechado`, 'warn'); return; }
+  closeOutLink(peerId, true);
+  if (!override && !hasOutgoingMedia()) return;
+  const out = override || buildOutStream();
+  if (!out.getTracks().length){ dlog('Nada para enviar (sem vídeo e sem áudio)', 'warn'); return; }
+  const kind = kindOverride || (out.getVideoTracks().length ? 'screen' : 'audio');
+  const lid = Math.random().toString(36).slice(2, 10);
+  let pc;
+  try{ pc = new RTCPeerConnection(ICE_CONFIG); }
+  catch(e){ dlog('Este navegador não criou a conexão WebRTC: ' + e.message, 'error'); return; }
+  const link = { pc, lid, pending: [], remoteSet: false };
+  LINKS_OUT.set(peerId, link);
+  out.getTracks().forEach(tr => pc.addTrack(tr, out));
+  pc.onicecandidate = (e) => { if (e.candidate) sendTo(peerId, { t: 'rtc', k: 'cand', dir: 'toIn', lid, c: e.candidate.toJSON() }); };
+  watchLink(pc, nameOf(peerId), 'out', () => { if (LINKS_OUT.get(peerId) === link) closeOutLink(peerId, true); });
+  dlog(`📤 Enviando para ${nameOf(peerId)}: ${out.getVideoTracks().length} vídeo, ${out.getAudioTracks().length} áudio (${kind})`);
+  try{
+    const offer = await pc.createOffer();
+    await pc.setLocalDescription(offer);
+    if (LINKS_OUT.get(peerId) !== link) return;
+    sendTo(peerId, { t: 'rtc', k: 'offer', lid, kind, n: myName, sdp: pc.localDescription.sdp });
+  }catch(e){ dlog('Erro ao preparar o envio: ' + e.message, 'error'); }
+}
+function closeOutLink(peerId, notify){
+  const link = LINKS_OUT.get(peerId); if (!link) return;
+  LINKS_OUT.delete(peerId);
+  try{ link.pc.close(); }catch{}
+  if (notify) sendTo(peerId, { t: 'rtc', k: 'close', lid: link.lid });
+}
+function sendMediaToAll(){ for (const id of NET.conns.keys()) sendMediaTo(id); }
+function closeOutCalls(){ for (const id of [...LINKS_OUT.keys()]) closeOutLink(id, true); }
+/* Música carregada/trocada: a faixa de áudio enviada é contínua (o MP3 novo entra nela na hora).
+   Para quem ainda não está recebendo de mim, abro o envio agora. */
+function sendMusicToFriends(){
+  for (const id of NET.conns.keys()){ if (!LINKS_OUT.has(id)) sendMediaTo(id); }
+  if (NET.conns.size) toast('🎶 Música indo para o amigo também');
+}
+
+/* ---------- RECEBIMENTO pelo link direto ---------- */
+async function onRtcSignal(d, conn){
+  const from = conn.peer;
+  try{
+    if (d.k === 'offer'){
+      closeInLink(from);
+      const pc = new RTCPeerConnection(ICE_CONFIG);
+      const link = { pc, lid: d.lid, pending: [], remoteSet: false, tracks: new Set(), stream: null, n: d.n, timer: 0 };
+      LINKS_IN.set(from, link);
+      dlog(`📥 ${nameOf(from)} vai mandar ${d.kind === 'screen' ? 'tela + áudio' : d.kind === 'test' ? 'o TESTE' : 'áudio'}`);
+      pc.onicecandidate = (e) => { if (e.candidate) sendTo(from, { t: 'rtc', k: 'cand', dir: 'toOut', lid: d.lid, c: e.candidate.toJSON() }); };
+      pc.ontrack = (e) => {
+        link.tracks.add(e.track);
+        e.track.addEventListener('ended', () => scheduleLinkMedia(from, link));
+        scheduleLinkMedia(from, link);
+      };
+      watchLink(pc, nameOf(from), 'in', () => {
+        if (LINKS_IN.get(from) !== link) return;
+        closeInLink(from);
+        sendTo(from, { t: 'screenRequest' });   // pede para tentar de novo
+      });
+      await pc.setRemoteDescription({ type: 'offer', sdp: d.sdp });
+      link.remoteSet = true; flushCandidates(link);
+      const ans = await pc.createAnswer();
+      await pc.setLocalDescription(ans);
+      if (LINKS_IN.get(from) !== link) return;
+      sendTo(from, { t: 'rtc', k: 'answer', lid: d.lid, sdp: pc.localDescription.sdp });
+    } else if (d.k === 'answer'){
+      const link = LINKS_OUT.get(from);
+      if (!link || link.lid !== d.lid) return;
+      await link.pc.setRemoteDescription({ type: 'answer', sdp: d.sdp });
+      link.remoteSet = true; flushCandidates(link);
+      dlog(`🤝 ${nameOf(from)} aceitou o envio`, 'ok');
+    } else if (d.k === 'cand'){
+      const link = d.dir === 'toIn' ? LINKS_IN.get(from) : LINKS_OUT.get(from);
+      if (!link || link.lid !== d.lid) return;
+      if (link.remoteSet) link.pc.addIceCandidate(d.c).catch(e => dlog('Candidato ICE recusado: ' + e.message, 'warn'));
+      else link.pending.push(d.c);
+    } else if (d.k === 'close'){
+      const link = LINKS_IN.get(from);
+      if (link && link.lid === d.lid) closeInLink(from);
+    }
+  }catch(e){ dlog('Erro na negociação de mídia: ' + e.message, 'error'); }
+}
+/* junta vídeo + áudio que chegam juntos num único stream antes de aplicar */
+function scheduleLinkMedia(from, link){
+  clearTimeout(link.timer);
+  link.timer = setTimeout(() => {
+    if (LINKS_IN.get(from) !== link) return;
+    const live = [...link.tracks].filter(t => t.readyState === 'live');
+    link.stream = new MediaStream(live);
+    onLinkMedia(from, link);
+  }, 60);
+}
+function onLinkMedia(from, link){
+  const rs = link.stream;
+  clearExpect(from);
+  setRemoteAudio(from, rs);                                   // som do amigo: <audio> com muted = false
+  if (rs.getVideoTracks().length){
+    const who = (NET.remotes.get(from) || {}).name || link.n || 'Seu amigo';
+    if (screenStream !== rs) applyScreenStream(rs, false, String(who).slice(0, 16));
+    NET.inFrom = from;
+  } else if (screenStream && !screenIsLocal && NET.inFrom === from){
+    stopShare(false);                                         // virou só áudio: telão volta ao normal
+  }
+}
+function closeInLink(from){
+  const link = LINKS_IN.get(from); if (!link) return;
+  LINKS_IN.delete(from);
+  clearTimeout(link.timer);
+  try{ link.pc.close(); }catch{}
+  if (link.stream){
+    removeRemoteAudio(from, link.stream);
+    if (screenStream === link.stream) stopShare(false);      // não fica preto/travado
+  }
+}
+
+/* (compatibilidade) versões antigas ainda mandam por chamada do PeerJS */
+/* ---------- RECEBIMENTO: tela no telão + áudio tocando ---------- */
+function handleIncomingCall(call){
+  const from = call.peer;
+  call.answer();   // só recebo; não devolvo stream (senão minha tela cobriria o telão de quem ligou)
+  dlog(`📥 Chamada recebida de ${nameOf(from)} (${(call.metadata && call.metadata.kind) || '?'})`);
+  monitorPc(call, nameOf(from), 'in');
+  const prev = NET.inCalls.get(from);
+  const entry = { call, stream: null, hooked: false };
+  NET.inCalls.set(from, entry);
+  if (prev && prev.call !== call){ try{ prev.call.close(); }catch{} }
+  call.on('stream', (remoteStream) => {
+    clearExpect(from);
+    entry.stream = remoteStream;
+    dlog(`📥 Stream chegou: ${remoteStream.getVideoTracks().length} vídeo, ${remoteStream.getAudioTracks().length} áudio`, 'ok');
+    if (!entry.hooked){
+      entry.hooked = true;
+      remoteStream.addEventListener('addtrack', () => onRemoteMedia(from, entry));
+      remoteStream.addEventListener('removetrack', () => onRemoteMedia(from, entry));
+    }
+    onRemoteMedia(from, entry);
+  });
+  const ended = () => {
+    if (NET.inCalls.get(from) !== entry) return;   // já foi substituída por outra chamada
+    NET.inCalls.delete(from);
+    if (entry.stream){
+      removeRemoteAudio(from, entry.stream);
+      if (screenStream === entry.stream) stopShare(false);  // não fica preto/travado
+    }
+  };
+  call.on('close', ended);
+  call.on('error', (e) => { console.warn('Erro na chamada recebida', e); ended(); });
+}
+function onRemoteMedia(from, entry){
+  if (NET.inCalls.get(from) !== entry || !entry.stream) return;
+  const rs = entry.stream;
+  setRemoteAudio(from, rs);                       // som do amigo (muted = false + play)
+  const hasVideo = rs.getVideoTracks().some(t => t.readyState === 'live');
+  if (hasVideo){
+    if (NET.dismissed === rs) return;
+    const who = (NET.remotes.get(from) || {}).name || (entry.call.metadata && entry.call.metadata.n) || 'Seu amigo';
+    if (screenStream === rs) refreshScreenStream(rs);
+    else applyScreenStream(rs, false, String(who).slice(0, 16));
+    NET.inFrom = from;
+  } else if (screenStream && !screenIsLocal && NET.inFrom === from){
+    stopShare(false);                             // virou só áudio: telão volta ao normal
+  }
+}
+
+/* O amigo avisou que vai mandar a tela: se em 5 s nada chegar, peço de novo */
+function expectScreenFrom(peerId){
+  clearExpect(peerId);
+  let tries = 0;
+  const tick = () => {
+    const showing = screenStream && !screenIsLocal && NET.inFrom === peerId && screenVideo.videoWidth > 0;
+    if (showing || tries >= 3){ NET.expect.delete(peerId); return; }
+    tries++;
+    const c = NET.conns.get(peerId);
+    if (c && c.open) try{ c.send({ t: 'screenRequest' }); }catch{}
+    NET.expect.set(peerId, setTimeout(tick, 5000));
+  };
+  NET.expect.set(peerId, setTimeout(tick, 5000));
+}
+function clearExpect(peerId){ const tm = NET.expect.get(peerId); if (tm) clearTimeout(tm); NET.expect.delete(peerId); }
+
+/* Vigia: telão do amigo preto/travado por muito tempo → pede reenvio */
+setInterval(() => {
+  if (!screenStream || screenIsLocal || !NET.inFrom || pendingPlay.has(screenVideo)) { remoteWatch.misses = 0; return; }
+  const noFrames = screenVideo.readyState < 2 || screenVideo.videoWidth === 0;
+  remoteWatch.misses = noFrames ? remoteWatch.misses + 1 : 0;
+  if (remoteWatch.misses >= 3){
+    remoteWatch.misses = 0;
+    const c = NET.conns.get(NET.inFrom);
+    if (c && c.open) try{ c.send({ t: 'screenRequest' }); }catch{}
+  }
+}, 2000);
+
+function myStateMsg(){
+  const p = player.pos;
+  return { t: 's', id: NET.peer ? NET.peer.id : '', n: myName, c: myColor,
+    p: [r2(p.x), r2(p.y), r2(p.z)], r: r2(player.yaw), a: player.anim, e: player.emote, v: r2(player.speedN), k: skinCode(mySkin) };
+}
+
+function upsertRemote(d){
+  const name = String(d.n || 'Amigo').slice(0, 16), color = validColor(d.c);
+  const p = Array.isArray(d.p) ? d.p.map(Number) : [0, 0, 0];
+  if (p.some(v => !isFinite(v))) return;
+  let r = NET.remotes.get(d.id);
+  if (!r){
+    const av = createAvatar(color, name, parseSkin(d.k)); scene.add(av.root);
+    r = { av, pos: new V3().fromArray(p), yaw: +d.r || 0, tp: new V3(), ty: 0, anim: 'idle', emote: 0, speed: 0, last: 0, name, color };
+    NET.remotes.set(d.id, r);
+    toast(`🕺 ${name} entrou no baile!`);
+    burstConfetti(60, p[0], p[1] + 3, p[2], 3);
+    updatePlayerList();
+  }
+  r.tp.fromArray(p); r.ty = +d.r || 0;
+  r.anim = ['idle', 'walk', 'run', 'air'].includes(d.a) ? d.a : 'idle';
+  const e = clamp(+d.e | 0, 0, 4);
+  if (r.emote !== e){ r.emote = e; r.av.emoteStart = clock.elapsedTime; }
+  r.speed = +d.v || 0; r.last = performance.now();
+  if (name !== r.name){ r.name = name; r.av.setName(name); updatePlayerList(); }
+  if (color !== r.color){ r.color = color; r.av.setColor(color); updatePlayerList(); }
+  const sk = parseSkin(d.k);
+  if (sk && skinCode(sk) !== r.av.skinKey){                 // amigo trocou de skin → recria o boneco
+    const old = r.av; scene.remove(old.root); old.dispose();
+    r.av = createAvatar(r.color, r.name, sk); scene.add(r.av.root);
+    r.av.root.position.copy(r.pos);
+  }
+}
+
+function updateRemotes(dt, t){
+  const now = performance.now();
+  for (const [id, r] of NET.remotes){
+    if (now - r.last > 6000){
+      scene.remove(r.av.root); r.av.dispose(); NET.remotes.delete(id);
+      toast(`👋 ${r.name} saiu do baile`); updatePlayerList(); continue;
+    }
+    if (r.pos.distanceTo(r.tp) > 6) r.pos.copy(r.tp);
+    else { r.pos.x = damp(r.pos.x, r.tp.x, 12, dt); r.pos.y = damp(r.pos.y, r.tp.y, 14, dt); r.pos.z = damp(r.pos.z, r.tp.z, 12, dt); }
+    r.yaw = angleDamp(r.yaw, r.ty, 12, dt);
+    r.av.root.position.copy(r.pos); r.av.root.rotation.y = r.yaw;
+    animateAvatar(r.av, { anim: r.anim, emote: r.emote, speed: r.speed }, dt, t);
+  }
+}
+
+function updatePlayerList(){
+  let h = `<div class="pl"><i style="background:${myColor};color:${myColor}"></i>${esc(myName)} <em>(você)</em></div>`;
+  for (const r of NET.remotes.values()) h += `<div class="pl"><i style="background:${r.color};color:${r.color}"></i>${esc(r.name)}</div>`;
+  $('playerList').innerHTML = h;
+}
+
+async function copyText(txt, okMsg){
+  try{ await navigator.clipboard.writeText(txt); toast(okMsg); }
+  catch{ window.prompt('Copie:', txt); }
+}
+$('btnCopyCode').addEventListener('click', () => { if (NET.code) copyText(NET.code, '📋 Código copiado: ' + NET.code); });
+$('btnCopyLink').addEventListener('click', () => {
+  if (!NET.code) return;
+  if (location.protocol === 'file:') toast('⚠️ Link de arquivo local só funciona no seu PC. Hospede o jogo (Netlify/GitHub Pages) para mandar o link.', 6000);
+  copyText(location.href.split('#')[0] + '#sala=' + NET.code, '🔗 Link da sala copiado!');
+});
+$('btnJoin').addEventListener('click', () => joinRoom($('inJoin').value));
+$('inJoin').addEventListener('keydown', (e) => { if (e.key === 'Enter') joinRoom($('inJoin').value); });
+
+/* =====================================================================
+   ANIMAÇÃO DO MUNDO (pista, luzes, globos, lasers)
+   ===================================================================== */
+const tmpC = new THREE.Color(), tmpC2 = new THREE.Color(), tmpC3 = new THREE.Color();
+const tileDummy = new THREE.Object3D();
+let frameN = 0, laserPh = 0;
+function tileIndexAt(x, z){
+  const i = Math.round((x + 11) / 2), j = Math.round((z + 1) / 2);
+  if (i < 0 || i >= COLS || j < 0 || j >= ROWS || Math.abs(x) > 12 || z < -2 || z > 18) return -1;
+  return j * COLS + i;
+}
+function updateWorld(dt, t){
+  const A = M.activity, pulse = M.pulse, kick = M.kick, bass = M.bass, mid = M.mid, tre = M.treble, hype = M.hype, E = M.energy;
+  const flash = M.flash;
+  const hueBase = (t * 0.02 + M.colorStep * 0.17) % 1;
+
+  // ---------- PISTA: cor, brilho e altura no ritmo ----------
+  const mode = Math.floor(M.beats / 16) % 4;
+  const sparkT = Math.floor(t * 14);
+  for (let j = 0; j < ROWS; j++) for (let i = 0; i < COLS; i++){
+    const idx = j * COLS + i, cx = i - (COLS - 1) / 2, cz = j - (ROWS - 1) / 2, d = Math.hypot(cx, cz);
+    // ambiente calmo: onda lenta azul/roxa
+    const amb = 0.5 + 0.5 * Math.sin(d * 0.55 - t * 0.7 + cx * 0.15);
+    tmpC3.setHSL((0.68 + 0.07 * Math.sin(t * 0.08 + d * 0.12) + 1) % 1, 0.9, 0.5).multiplyScalar(0.05 + amb * 0.14);
+    let lift = 0;
+    if (A > 0.005){
+      let h, v;
+      if (mode === 0){
+        const on = ((i + j + M.beats) & 1) === 0;
+        h = hueBase + (on ? 0 : 0.5); v = on ? 0.35 + pulse * 1.1 : 0.05 + pulse * 0.1;
+      } else if (mode === 1){
+        const w = 0.5 + 0.5 * Math.sin(d * 0.9 - t * (3 + bass * 6));
+        h = hueBase + d * 0.04; v = 0.06 + w * (0.35 + pulse * 0.9);
+      } else if (mode === 2){
+        const w = 0.5 + 0.5 * Math.sin((cx + cz) * 0.8 + t * (2.5 + mid * 6));
+        h = hueBase + 0.33 + (cx - cz) * 0.02; v = 0.05 + w * w * w * (0.55 + pulse);
+      } else {
+        const r = hash(i, j, M.beats);
+        h = hueBase + r; v = r > 0.62 ? 0.4 + pulse * 1.2 : 0.04;
+      }
+      v *= 0.55 + mid * 1.6;                                   // médios = intensidade geral
+      tmpC.setHSL(((h % 1) + 1) % 1, 1, 0.5).multiplyScalar(v * (0.7 + E));
+      if (hash(i, j, sparkT) < tre * tre * 0.9 * (0.4 + hype)) tmpC.addScalar(0.7 * tre); // agudos = brilhos
+      lift = clamp(v, 0, 1.4) * (kick * 0.1 + bass * 0.05) * A; // graves = sobe/desce
+      tmpC3.lerp(tmpC, A);
+    }
+    const since = t - M.lastBeat;
+    if (A > 0.05 && since < 0.9){
+      const rr = since * 12, rip = Math.exp(-(d - rr) * (d - rr) * 0.8) * (1 - since / 0.9) * A * Math.min(1.2, M.lastStrength);
+      if (rip > 0.01){ tmpC3.r += rip * 0.45; tmpC3.g += rip * 0.35; tmpC3.b += rip * 0.55; lift += rip * 0.035; }
+    }
+    if (flash > 0) tmpC3.lerp(tmpC2.copy(M.flashColor), flash * 0.55);
+    const tmx = Math.max(tmpC3.r, tmpC3.g, tmpC3.b);
+    if (tmx > 1.35) tmpC3.multiplyScalar(1.35 / tmx);   // teto de brilho da pista
+    tiles.setColorAt(idx, tmpC3);
+    const sy = 1 + lift * 6;
+    tileDummy.position.set(-11 + i * 2, 0.02 + 0.05 * sy, -1 + j * 2);
+    tileDummy.scale.set(1, sy, 1);
+    tileDummy.updateMatrix();
+    tiles.setMatrixAt(idx, tileDummy.matrix);
+  }
+  const feet = [player.pos]; for (const r of NET.remotes.values()) feet.push(r.pos);
+  for (const p of feet){
+    const idx = tileIndexAt(p.x, p.z);
+    if (idx >= 0){ tiles.getColorAt(idx, tmpC); tmpC.addScalar(0.5); tiles.setColorAt(idx, tmpC); }
+  }
+  tiles.instanceColor.needsUpdate = true;
+  tiles.instanceMatrix.needsUpdate = true;
+  tmpC3.setHSL(0.72, 0.8, 0.5); tmpC.setHSL(hueBase, 1, 0.5);
+  floorFill.color.copy(tmpC3.lerp(tmpC, A));
+  floorFill.intensity = lerp(3, 4 + bass * 7 + kick * 6, A);
+
+  // ---------- HOLOFOTES (moving heads): giram mais rápido e trocam de cor com o grave ----------
+  const strobe = (A > 0.5 && hype > 0.55 && kick > 0.7) ? 1.3 : 1;
+  movers.forEach((m, k) => {
+    m.ph += dt * m.sp * (0.22 + A * (0.5 + bass * 3.2 + kick * 1.6));
+    const sweep = 0.3 + 0.28 * A;
+    m.g.rotation.x = Math.sin(m.ph + k) * sweep;
+    m.g.rotation.z = Math.cos(m.ph * 0.8 + k * 1.7) * (sweep + 0.05);
+    tmpC3.setHSL((0.66 + k * 0.025) % 1, 0.8, 0.5);
+    tmpC.setHSL((hueBase + k * 0.13) % 1, 1, 0.55);
+    tmpC3.lerp(tmpC, A);
+    if (flash > 0) tmpC3.lerp(tmpC2.copy(M.flashColor).multiplyScalar(0.6), flash);
+    m.spot.color.copy(tmpC3);
+    m.spot.intensity = lerp(6, 8 + bass * 14 + kick * 18, A) * strobe;
+    m.beamMat.color.copy(tmpC3);
+    m.beamMat.opacity = lerp(0.02, 0.025 + bass * 0.05 + kick * 0.05, A);
+    m.lensMat.color.copy(tmpC3).multiplyScalar(1.2 + A * (kick * 1.2 + bass * 0.5));
+  });
+
+  // ---------- GLOBOS ESPELHADOS ----------
+  discos.forEach((dsc) => {
+    dsc.grp.rotation.y += dt * dsc.spd * (0.3 + A * (0.8 + bass * 3.5 + kick * 1.5));
+    dsc.mat.emissiveIntensity = lerp(0.25 + 0.1 * Math.sin(t), 0.3 + kick * 1.1 + bass * 0.5, A);
+    dsc.beams.forEach((b) => {
+      tmpC3.setHSL((0.6 + b.h * 0.15) % 1, 0.7, 0.6);
+      tmpC.setHSL((b.h + hueBase) % 1, 1, 0.6);
+      b.m.color.copy(tmpC3.lerp(tmpC, A));
+      b.m.opacity = lerp(0.015, 0.02 + bass * 0.05 + kick * 0.04, A);
+    });
+  });
+
+  // ---------- LASERS: aparecem nos picos/refrão, varrem mais rápido com agudos ----------
+  laserBoost = Math.max(0, laserBoost - dt * 0.8);
+  laserPh += dt * (0.5 + A * (tre * 3 + hype * 2));
+  const laserOp = clamp(laserBoost + A * hype * (0.35 + kick * 0.6 + tre * 0.4), 0, 1) * 0.9;
+  lasers.forEach((l) => {
+    l.g.rotation.x = -0.85 + Math.sin(laserPh * 1.4 + l.ph) * 0.3;
+    l.g.rotation.z = Math.sin(laserPh * 0.9 + l.ph * 0.8) * 0.8;
+    l.m.opacity = laserOp;
+    l.g.visible = laserOp > 0.01;
+  });
+
+  // ---------- NEON, ARCOS, PILARES ----------
+  const neonF = lerp(0.65 + 0.1 * Math.sin(t * 1.3), 0.7 + kick * 0.45 + bass * 0.3 + hype * 0.1, A);
+  for (const m of neonMats){
+    if (!m.userData.pulse) continue;
+    m.color.copy(m.userData.base).multiplyScalar(m.userData.k * neonF);
+  }
+  arches.forEach((m, k) => {
+    tmpC3.setHSL(0.7 + k * 0.08, 0.9, 0.5); tmpC.setHSL((hueBase + k * 0.5) % 1, 1, 0.55);
+    m.color.copy(tmpC3.lerp(tmpC, A)).multiplyScalar(lerp(1.3, 1.5 + kick * 0.8, A));
+  });
+  pillars.forEach((p) => {
+    tmpC3.setHSL((0.62 + p.i * 0.04) % 1, 0.9, 0.5); tmpC.setHSL((hueBase + p.i * 0.25) % 1, 1, 0.5);
+    p.m.color.copy(tmpC3.lerp(tmpC, A)).multiplyScalar(lerp(0.55 + 0.12 * Math.sin(t + p.i), 0.7 + kick * 0.8 + bass * 0.3, A));
+    if (flash > 0) p.m.color.lerp(tmpC2.copy(M.flashColor), flash);
+  });
+
+  // ---------- CAIXAS DE SOM: tremem no grave, cones empurram, aro acende e sai "sopro" de ar ----------
+  speakerBoom = Math.max(0, speakerBoom - dt * 1.8);
+  const beatEdge = M.beats !== lastSpeakerBeat; lastSpeakerBeat = M.beats;
+  let nearShake = 0;
+  for (const sp of SPEAKERS){
+    const drive = clamp((kick * 0.75 + bass * 0.45) * (0.3 + 0.7 * A) + speakerBoom, 0, 1.6);
+    const buzz = drive * drive;
+    // gabinete: vibração rápida + leve balanço + "respira" na batida
+    const jx = (Math.sin(t * 83 + sp.jitter) + Math.sin(t * 131 + sp.jitter * 2) * 0.5) * 0.035 * buzz;
+    const jz = Math.cos(t * 97 + sp.jitter) * 0.03 * buzz;
+    sp.g.position.set(sp.base.x + jx, sp.base.y + Math.abs(Math.sin(t * 61 + sp.jitter)) * 0.02 * buzz, sp.base.z + jz);
+    sp.g.rotation.set(Math.sin(t * 71 + sp.jitter) * 0.012 * buzz, sp.baseRotY + Math.sin(t * 53 + sp.jitter) * 0.008 * buzz, Math.cos(t * 67 + sp.jitter) * 0.015 * buzz);
+    const breath = 1 + drive * 0.025;
+    sp.g.scale.set(breath, 1 + drive * 0.015, breath);
+    // cones: empurram para fora no grave e ficam vibrando
+    for (const w of sp.woofers){
+      const vib = Math.sin(t * 58 + sp.jitter) * 0.035 * drive;
+      w.wg.position.z = w.baseZ + (drive * 0.18 + vib) * w.r;
+      w.wg.scale.setScalar(1 + drive * 0.2 + vib * 0.5);
+    }
+    const tp = tre * A;
+    sp.tweeter.wg.scale.setScalar(1 + tp * 0.4 + Math.sin(t * 70 + sp.jitter) * tp * 0.05);
+    // aro neon da caixa acende forte em cada pancada
+    sp.rimMat.color.copy(sp.rimMat.userData.base).multiplyScalar(sp.rimMat.userData.k * (0.6 + drive * 2.2));
+    if (beatEdge && drive > 0.45) spawnPuffs(sp, drive);
+    // perto da caixa a câmera sente o grave
+    const dx = player.pos.x - sp.base.x, dz = player.pos.z - sp.base.z, dist = Math.hypot(dx, dz);
+    if (dist < 7) nearShake = Math.max(nearShake, buzz * (1 - dist / 7));
+  }
+  if (nearShake > 0.15) camShake = Math.max(camShake, nearShake * 0.12);
+  updatePuffs(dt);
+
+  sign.material.color.setScalar(lerp(1.1, 1.1 + kick * 0.35, A));
+  ring.rotation.z += dt * (0.2 + A * (0.4 + bass * 2.5));
+  ring2.rotation.z -= dt * (0.3 + A * (0.6 + tre * 3));
+
+  updateShocks(dt);
+  updateLedWall(t, A);
+  updateBooth(dt, t, A);
+  updateVU(t, A, dt);
+  updateUplights(t, A, bass, kick, hueBase);
+  tmpC3.setHSL(0.8, 0.9, 0.5); tmpC.setHSL((hueBase + 0.3) % 1, 1, 0.55);
+  backLight.color.copy(tmpC3.lerp(tmpC, A));
+  backLight.intensity = lerp(6, 7 + kick * 10 + bass * 4, A);
+  hemi.intensity = lerp(0.85, 0.6, A);
+  bloomPass.strength = lerp(0.5, 0.6 + kick * 0.15, A);           // com música, o ambiente escurece e as luzes de festa aparecem
+  screenFade = Math.min(1, screenFade + dt * 2.5);
+  screenMat.color.setScalar(0.88 * (1 - Math.pow(1 - screenFade, 3)));
+
+  updateParticles(dt, t);
+
+  // ---------- TELÃO DE ESPERA + LUZ DO TELÃO ----------
+  frameN++;
+  if (!screenStream && (frameN & 1) === 0) drawIdleScreen(t);
+  if (frameN % 6 === 0) sampleScreen();
+  screenLight.intensity = 7 + (screenStream ? 4 : A * kick * 4);
+
+  updateConfetti(dt);
+}
+
+/* =====================================================================
+   TECLADO E BOTÕES
+   ===================================================================== */
+function isTyping(){
+  const el = document.activeElement;
+  return el && ((el.tagName === 'INPUT' && el.type === 'text') || el.tagName === 'TEXTAREA');
+}
+let cleanHintTimer;
+function toggleUI(){
+  document.body.classList.toggle('clean');
+  const hint = $('cleanHint');
+  if (document.body.classList.contains('clean')){
+    hint.classList.add('show'); clearTimeout(cleanHintTimer);
+    cleanHintTimer = setTimeout(() => hint.classList.remove('show'), 1800);
+  } else hint.classList.remove('show');
+}
+function toggleVertical(){ vertical = !vertical; resize(); toast(vertical ? '📱 Formato vertical 9:16' : '🖥️ Tela cheia'); }
+function toggleBloom(){ bloomOn = !bloomOn; bloomPass.enabled = bloomOn; $('btnBloom').classList.toggle('on', bloomOn); toast(bloomOn ? '✨ Brilho neon ligado' : 'Brilho neon desligado (mais leve)'); }
+function cycleCam(){ const m = CAM_MODES[(CAM_MODES.indexOf(camMode) + 1) % CAM_MODES.length]; setCamMode(m); toast(CAM_NAMES[m]); }
+
+const SFX_KEYS = { KeyZ: 0, KeyX: 1, KeyC: 2, KeyV: 3, F1: 0, F2: 1, F3: 2, F4: 3 };
+const EMOTE_KEYS = { Digit1: 1, Digit2: 2, Digit3: 3, Digit4: 4, Numpad1: 1, Numpad2: 2, Numpad3: 3, Numpad4: 4 };
+
+window.addEventListener('keydown', (e) => {
+  if (e.code === 'Escape' && isTyping()){ document.activeElement.blur(); return; }
+  if (isTyping() || e.ctrlKey || e.metaKey || e.altKey) return;
+  if (e.code === 'Escape' && CUT.on){ endCutscene(); return; }
+  const k = e.code;
+  if (k in SFX_KEYS){ e.preventDefault(); if (!e.repeat) playSfx(SFX_KEYS[k]); return; }
+  if (k === 'Space'){
+    e.preventDefault();
+    if (document.activeElement && document.activeElement !== document.body) document.activeElement.blur();
+    if (!e.repeat) jumpQueued = true;
+  }
+  initAudio();
+  keys.add(k);
+  if (e.repeat) return;
+  if (k in EMOTE_KEYS) setEmote(EMOTE_KEYS[k]);
+  else if (k === 'KeyH') toggleUI();
+  else if (k === 'KeyT'){ setTapTap(!tapOn); toast(tapOn ? '👆 Aviso TAP TAP ligado' : 'Aviso TAP TAP desligado'); }
+  else if (k === 'KeyP') toggleVertical();
+  else if (k === 'KeyB') toggleBloom();
+  else if (k === 'KeyG') cycleCam();
+  else if (k === 'KeyK'){ if (CUT.on) endCutscene(); else startCutscene(); }
+  else if (k === 'KeyR'){ player.pos.set(0, 1, -8); player.vy = 0; toast('🎤 De volta ao palco'); }
+});
+window.addEventListener('keyup', (e) => keys.delete(e.code));
+window.addEventListener('blur', () => keys.clear());
+
+document.querySelectorAll('.sfx').forEach(b => b.addEventListener('click', (e) => { playSfx(+b.dataset.sfx); e.currentTarget.blur(); }));
+document.querySelectorAll('.emote').forEach(b => b.addEventListener('click', (e) => { setEmote(+b.dataset.emote); e.currentTarget.blur(); }));
+$('btnVertical').addEventListener('click', (e) => { toggleVertical(); e.currentTarget.blur(); });
+$('btnBloom').addEventListener('click', (e) => { toggleBloom(); e.currentTarget.blur(); });
+$('btnCam').addEventListener('click', (e) => { cycleCam(); e.currentTarget.blur(); });
+document.querySelectorAll('#ui button').forEach(b => b.addEventListener('mouseup', () => b.blur()));
+
+$('inName').addEventListener('input', (e) => {
+  myName = (e.target.value.trim() || 'Sem nome').slice(0, 16);
+  player.av.setName(myName); store.set('name', myName); updatePlayerList();
+});
+$('inColor').addEventListener('input', (e) => {
+  myColor = validColor(e.target.value);
+  player.av.setColor(myColor); store.set('color', myColor); updatePlayerList();
+});
+
+$('inSign').addEventListener('input', (e) => {
+  setTimeout(() => { bannerTex.userData.redraw(); boothTex.userData.redraw(); }, 0);
+  signText = e.target.value.slice(0, 24); sign.userData.setText(signText); store.set('signText', signText);
+});
+$('inScreenTitle').addEventListener('input', (e) => {
+  screenTitle = e.target.value.slice(0, 24); store.set('screenTitle', screenTitle); if (!screenStream) drawIdleScreen(clock.elapsedTime);
+});
+$('inScreenSub').addEventListener('input', (e) => {
+  screenSub = e.target.value.slice(0, 40); store.set('screenSub', screenSub); if (!screenStream) drawIdleScreen(clock.elapsedTime);
+});
+
+$('inTapTap').addEventListener('input', (e) => {
+  tapText = e.target.value.slice(0, 30); $('tapTapText').textContent = tapText; store.set('tapText', tapText);
+});
+$('chkTapTap').addEventListener('change', (e) => setTapTap(e.target.checked));
+
+/* 🧪 Teste de transmissão: manda 15 s de barras coloridas + bipes, sem usar a captura de tela */
+let testRunning = false;
+$('btnTestMedia').addEventListener('click', (e) => {
+  e.currentTarget.blur();
+  if (testRunning) return;
+  if (!NET.conns.size){ toast('Conecte com o amigo primeiro (código da sala).'); return; }
+  initAudio(); if (!AU.ctx) return;
+  testRunning = true;
+  $('diagBox').classList.remove('hidden');
+  const cv = document.createElement('canvas'); cv.width = 640; cv.height = 360;
+  const g = cv.getContext('2d'); const t0 = performance.now();
+  const draw = () => {
+    const t = (performance.now() - t0) / 1000;
+    const cols = ['#fff', '#ff0', '#0ff', '#0f0', '#f0f', '#f00', '#00f'];
+    cols.forEach((c, i) => { g.fillStyle = c; g.fillRect(i * 640 / 7, 0, 640 / 7 + 1, 260); });
+    g.fillStyle = '#111'; g.fillRect(0, 260, 640, 100);
+    g.fillStyle = '#fff'; g.font = 'bold 30px sans-serif'; g.textAlign = 'center';
+    g.fillText('TESTE DE TRANSMISSÃO • ' + t.toFixed(1) + ' s', 320, 300);
+    g.font = '20px sans-serif'; g.fillText('de ' + myName + ' — se você vê isto, a conexão funciona', 320, 336);
+    g.fillStyle = '#f00'; g.beginPath(); g.arc(320 + Math.sin(t * 3) * 260, 130, 26, 0, TAU); g.fill();
+  };
+  draw(); const iv = setInterval(draw, 33);
+  const dest = AU.ctx.createMediaStreamDestination();
+  const osc = AU.ctx.createOscillator(); const og = AU.ctx.createGain();
+  osc.frequency.value = 660; og.gain.value = 0; osc.connect(og); og.connect(dest); osc.start();
+  const now = AU.ctx.currentTime;
+  for (let k = 0; k < 15; k++){ og.gain.setValueAtTime(0.25, now + k); og.gain.setValueAtTime(0, now + k + 0.15); }
+  const stream = new MediaStream([...cv.captureStream(30).getVideoTracks(), ...dest.stream.getAudioTracks()]);
+  for (const id of NET.conns.keys()){ sendMediaTo(id, stream, 'test'); dlog(`🧪 Teste enviado para ${nameOf(id)}`); }
+  toast('🧪 Teste de 15 s enviado — o amigo deve ver barras coloridas e ouvir bipes');
+  setTimeout(() => {
+    clearInterval(iv); closeOutCalls();
+    stream.getTracks().forEach(tr => tr.stop()); try{ osc.stop(); }catch{}
+    testRunning = false;
+    dlog('🧪 Teste encerrado');
+    if (hasOutgoingMedia()) setTimeout(sendMediaToAll, 800);  // volta a mandar a tela/música de verdade
+  }, 15500);
+});
+
+/* ---------- SKINS: seletores ---------- */
+for (const k of SKIN_KEYS){
+  const sel = $('sk' + k[0].toUpperCase() + k.slice(1));
+  SKIN_OPTS[k].forEach((label, i) => { const o = document.createElement('option'); o.value = i; o.textContent = label; sel.appendChild(o); });
+}
+function syncSkinUI(){
+  $('skTone').value = mySkin.tone; $('skHair').value = mySkin.hair; $('skHc').value = mySkin.hc;
+  $('skTop').value = mySkin.top; $('skGl').value = mySkin.gl; $('skCh').checked = !!mySkin.ch;
+}
+function rebuildPlayerAvatar(){
+  const old = player.av; scene.remove(old.root); old.dispose();
+  player.av = createAvatar(myColor, myName, mySkin); scene.add(player.av.root);
+  player.av.root.position.copy(player.pos); player.av.root.rotation.y = player.yaw;
+  store.set('skin', skinCode(mySkin));
+  burstConfetti(40, player.pos.x, player.pos.y + 3, player.pos.z, 2);
+}
+syncSkinUI();
+[['skTone', 'tone'], ['skHair', 'hair'], ['skHc', 'hc'], ['skTop', 'top'], ['skGl', 'gl']].forEach(([id, key]) => {
+  $(id).addEventListener('change', (e) => { mySkin[key] = +e.target.value; rebuildPlayerAvatar(); e.target.blur(); });
+});
+$('skCh').addEventListener('change', (e) => { mySkin.ch = e.target.checked ? 1 : 0; rebuildPlayerAvatar(); e.target.blur(); });
+$('btnSkinRandom').addEventListener('click', (e) => {
+  mySkin = { tone: Math.floor(Math.random() * 6), hair: Math.floor(Math.random() * 7), hc: Math.floor(Math.random() * 8),
+    top: Math.floor(Math.random() * 5), gl: Math.floor(Math.random() * 4), ch: Math.random() < 0.6 ? 1 : 0 };
+  syncSkinUI(); rebuildPlayerAvatar(); e.currentTarget.blur();
+});
+
+/* =====================================================================
+   CUTSCENE: BATALHA VOANDO SOBRE A CIDADE (tecla K)
+   Rosto do adversário = sua tela compartilhada. Termina com o golpe de energia.
+   ===================================================================== */
+let villName = store.get('villName', 'ADVERSÁRIO'), attackName = store.get('attackName', 'KAMEHAMEHA');
+$('inVillain').value = villName; $('inAttack').value = attackName;
+$('inVillain').addEventListener('input', (e) => { villName = e.target.value.slice(0, 18) || 'ADVERSÁRIO'; store.set('villName', villName); });
+$('inAttack').addEventListener('input', (e) => { attackName = e.target.value.slice(0, 18) || 'RAJADA'; store.set('attackName', attackName); });
+
+const CUTC = new V3(0, 0, -430);             // centro da cidade (longe do palco; a neblina esconde um do outro)
+const CUT = { on: false, t: 0, built: false, flags: {}, seg: -1, dirHV: new V3(), kbStart: new V3(), hidden: false };
+const cv = { hp: new V3(), vp: new V3(), a: new V3(), b: new V3(), cam: new V3(), look: new V3(), hands: new V3(), tmp: new V3(), side: new V3(), F: new V3() };
+const cutLook = new V3();
+const cutEase = (x) => x * x * (3 - 2 * x), cutOut = (x) => 1 - Math.pow(1 - x, 3);
+const segT = (t, a, b) => clamp((t - a) / (b - a), 0, 1);
+
+function buildCutsceneWorld(){
+  const grp = new THREE.Group(); grp.visible = false; scene.add(grp);
+  // céu de fim de tarde neon
+  const skyTex = canvasTex(4, 256, (g, w, h) => {
+    const gr = g.createLinearGradient(0, 0, 0, h);
+    gr.addColorStop(0, '#05021a'); gr.addColorStop(0.38, '#2a0b4f'); gr.addColorStop(0.48, '#ff4f8b');
+    gr.addColorStop(0.53, '#ffb36b'); gr.addColorStop(0.6, '#2a0b30'); gr.addColorStop(1, '#07020f');
+    g.fillStyle = gr; g.fillRect(0, 0, w, h);
+  });
+  const sky = new THREE.Mesh(new THREE.SphereGeometry(380, 32, 16), new THREE.MeshBasicMaterial({ map: skyTex, side: THREE.BackSide, fog: false, depthWrite: false }));
+  sky.position.copy(CUTC); grp.add(sky);
+  // chão + ruas neon
+  const gnd = new THREE.Mesh(new THREE.PlaneGeometry(560, 560), new THREE.MeshStandardMaterial({ color: 0x0a0716, roughness: 0.8 }));
+  gnd.rotation.x = -Math.PI / 2; gnd.position.copy(CUTC); grp.add(gnd);
+  const roads = new THREE.GridHelper(560, 42, 0xff2bd6, 0x19f0ff); roads.position.copy(CUTC); roads.position.y = 0.1;
+  roads.material.transparent = true; roads.material.opacity = 0.4; grp.add(roads);
+  // prédios com janelas (1 InstancedMesh)
+  const wc = document.createElement('canvas'); wc.width = 64; wc.height = 128;
+  const wg = wc.getContext('2d'); wg.fillStyle = '#0a0714'; wg.fillRect(0, 0, 64, 128);
+  for (let y = 4; y < 128; y += 8) for (let x = 4; x < 64; x += 8){
+    if (Math.random() < 0.45){ wg.fillStyle = ['#ffcf6a', '#6ad8ff', '#ff7ad9'][Math.floor(Math.random() * 3)]; wg.globalAlpha = 0.4 + Math.random() * 0.6; wg.fillRect(x, y, 4, 4); }
+  }
+  const wtex = new THREE.CanvasTexture(wc); wtex.colorSpace = THREE.SRGBColorSpace;
+  const bgeo = new THREE.BoxGeometry(1, 1, 1); bgeo.translate(0, 0.5, 0);
+  const N = 22, step = 13, cnt = N * N;
+  const city = new THREE.InstancedMesh(bgeo, new THREE.MeshStandardMaterial({ map: wtex, emissiveMap: wtex, emissive: 0xffffff, emissiveIntensity: 0.9, roughness: 0.6 }), cnt);
+  const dm = new THREE.Object3D(), cc = new THREE.Color();
+  let i = 0;
+  for (let a = 0; a < N; a++) for (let b = 0; b < N; b++){
+    const x = CUTC.x + (a - N / 2) * step + (Math.random() - 0.5) * 2, z = CUTC.z + (b - N / 2) * step + (Math.random() - 0.5) * 2;
+    const d = Math.hypot(x - CUTC.x, z - CUTC.z);
+    const h = 8 + Math.pow(Math.random(), 2) * (d < 40 ? 38 : 62);
+    dm.position.set(x, 0, z); dm.scale.set(7 + Math.random() * 4, h, 7 + Math.random() * 4); dm.updateMatrix();
+    city.setMatrixAt(i, dm.matrix); city.setColorAt(i, cc.setHSL(0.7 + Math.random() * 0.12, 0.35, 0.35 + Math.random() * 0.2)); i++;
+  }
+  grp.add(city);
+  // nuvens
+  const cloudMat = new THREE.SpriteMaterial({ map: radialTex, color: 0xffd6f5, transparent: true, opacity: 0.22, depthWrite: false, fog: false });
+  for (let k = 0; k < 40; k++){
+    const sp = new THREE.Sprite(cloudMat);
+    sp.position.set(CUTC.x + (Math.random() - 0.5) * 380, 50 + Math.random() * 50, CUTC.z + (Math.random() - 0.5) * 380);
+    sp.scale.set(30 + Math.random() * 40, 10 + Math.random() * 10, 1); grp.add(sp);
+  }
+  // luzes próprias da cutscene
+  const moon = new THREE.DirectionalLight(0xc8b8ff, 1.5); moon.position.set(CUTC.x + 60, 160, CUTC.z + 80);
+  moon.target.position.copy(CUTC); grp.add(moon, moon.target);
+  const rim = new THREE.PointLight(0xff4f8b, 30, 140, 1); rim.position.set(CUTC.x, 80, CUTC.z - 40); grp.add(rim);
+  // efeitos: bola de energia, aura, feixe, explosão, clarões de impacto, faíscas
+  const sph = new THREE.SphereGeometry(1, 24, 16);
+  const ball = new THREE.Mesh(sph, new THREE.MeshBasicMaterial({ color: new THREE.Color(1.3, 1.7, 2.2) }));
+  const ballGlow = new THREE.Mesh(sph, additiveMat(0x4fc3ff, 0.35)); ball.add(ballGlow); ballGlow.scale.setScalar(1.9);
+  const aura = new THREE.Mesh(sph, additiveMat(0x4fc3ff, 0.12));
+  const cyl = new THREE.CylinderGeometry(1, 1, 1, 24, 1, true);
+  const beamCore = new THREE.Mesh(cyl, new THREE.MeshBasicMaterial({ color: new THREE.Color(1.5, 1.8, 2.0), transparent: true }));
+  const beamGlow = new THREE.Mesh(cyl, additiveMat(0x3fb4ff, 0.4));
+  const boom = new THREE.Mesh(sph, additiveMat(0xffa040, 0.7));
+  const flashMat = new THREE.SpriteMaterial({ map: radialTex, color: 0xffffff, transparent: true, blending: THREE.AdditiveBlending, depthWrite: false, fog: false });
+  const flashes = Array.from({ length: 4 }, () => { const sp = new THREE.Sprite(flashMat.clone()); sp.visible = false; grp.add(sp); return { sp, t: 1 }; });
+  [ball, aura, beamCore, beamGlow, boom].forEach(m => { m.visible = false; grp.add(m); });
+  // faíscas
+  const SPN = 500, spPos = new Float32Array(SPN * 3), spCol = new Float32Array(SPN * 3), spData = [];
+  for (let k = 0; k < SPN; k++){ spData.push({ v: new V3(), life: 0, c: new THREE.Color() }); spPos[k * 3 + 1] = -999; }
+  const spGeo = new THREE.BufferGeometry();
+  spGeo.setAttribute('position', new THREE.BufferAttribute(spPos, 3).setUsage(THREE.DynamicDrawUsage));
+  spGeo.setAttribute('color', new THREE.BufferAttribute(spCol, 3).setUsage(THREE.DynamicDrawUsage));
+  const sparks = new THREE.Points(spGeo, new THREE.PointsMaterial({ size: 0.5, map: dotTex, vertexColors: true, transparent: true, depthWrite: false, blending: THREE.AdditiveBlending, fog: false }));
+  sparks.frustumCulled = false; grp.add(sparks);
+  CUT.fx = { grp, ball, aura, beamCore, beamGlow, boom, flashes, sparks, spPos, spCol, spData, spIdx: 0 };
+  CUT.built = true;
+}
+
+function cutSparks(pos, n, color, speed = 10){
+  const fx = CUT.fx;
+  for (let k = 0; k < n; k++){
+    const i = fx.spIdx; fx.spIdx = (fx.spIdx + 1) % fx.spData.length;
+    const d = fx.spData[i];
+    fx.spPos[i * 3] = pos.x; fx.spPos[i * 3 + 1] = pos.y; fx.spPos[i * 3 + 2] = pos.z;
+    d.v.set(Math.random() - 0.5, Math.random() - 0.5, Math.random() - 0.5).normalize().multiplyScalar(speed * (0.3 + Math.random()));
+    d.life = 0.6 + Math.random() * 0.8; d.c.copy(color);
+  }
+}
+function cutFlash(pos, size){
+  const f = CUT.fx.flashes.find(x => x.t >= 1) || CUT.fx.flashes[0];
+  f.sp.position.copy(pos); f.size = size; f.t = 0; f.sp.visible = true;
+}
+function updateCutFx(dt){
+  const fx = CUT.fx;
+  for (let i = 0; i < fx.spData.length; i++){
+    const d = fx.spData[i]; if (d.life <= 0) continue;
+    d.life -= dt; d.v.multiplyScalar(1 - 2.2 * dt); d.v.y -= 3 * dt;
+    fx.spPos[i * 3] += d.v.x * dt; fx.spPos[i * 3 + 1] += d.v.y * dt; fx.spPos[i * 3 + 2] += d.v.z * dt;
+    const b = Math.max(0, d.life) * 1.6;
+    fx.spCol[i * 3] = d.c.r * b; fx.spCol[i * 3 + 1] = d.c.g * b; fx.spCol[i * 3 + 2] = d.c.b * b;
+    if (d.life <= 0) fx.spPos[i * 3 + 1] = -999;
+  }
+  fx.sparks.geometry.attributes.position.needsUpdate = true;
+  fx.sparks.geometry.attributes.color.needsUpdate = true;
+  for (const f of fx.flashes){
+    if (f.t >= 1) continue;
+    f.t = Math.min(1, f.t + dt * 4);
+    const sc = f.size * (0.5 + f.t); f.sp.scale.set(sc, sc, 1);
+    f.sp.material.opacity = 1 - f.t; if (f.t >= 1) f.sp.visible = false;
+  }
+}
+
+/* sons da cutscene (sintetizados) */
+function cutNoise(dur, type, f0, f1, gain, q = 0.8){
+  const ctx = AU.ctx, now = ctx.currentTime;
+  const s = ctx.createBufferSource(); s.buffer = AU.noise; s.loop = true;
+  const f = ctx.createBiquadFilter(); f.type = type; f.Q.value = q;
+  f.frequency.setValueAtTime(f0, now); f.frequency.exponentialRampToValueAtTime(f1, now + dur);
+  const g = ctx.createGain(); g.gain.setValueAtTime(0.0001, now); g.gain.exponentialRampToValueAtTime(gain, now + Math.min(0.05, dur / 4));
+  g.gain.exponentialRampToValueAtTime(0.0001, now + dur);
+  s.connect(f); f.connect(g); g.connect(AU.sfx); s.start(now); s.stop(now + dur + 0.05);
+}
+function cutTone(type, f0, f1, dur, gain){
+  const ctx = AU.ctx, now = ctx.currentTime;
+  const o = ctx.createOscillator(); o.type = type;
+  o.frequency.setValueAtTime(f0, now); o.frequency.exponentialRampToValueAtTime(f1, now + dur);
+  const g = ctx.createGain(); g.gain.setValueAtTime(0.0001, now); g.gain.exponentialRampToValueAtTime(gain, now + 0.02);
+  g.gain.exponentialRampToValueAtTime(0.0001, now + dur);
+  o.connect(g); g.connect(AU.sfx); o.start(now); o.stop(now + dur + 0.05);
+  return { o, g };
+}
+const cutSfx = {
+  whoosh(){ if (AU.ctx) cutNoise(0.7, 'bandpass', 300, 2600, 0.35, 1.2); },
+  punch(){ if (!AU.ctx) return; cutNoise(0.14, 'lowpass', 2500, 400, 0.6); cutTone('sine', 150, 45, 0.25, 0.9); },
+  charge(){ if (!AU.ctx) return; cutTone('sawtooth', 90, 880, 3.9, 0.12); cutTone('sine', 180, 1400, 3.9, 0.1); cutNoise(3.9, 'highpass', 300, 5000, 0.15); },
+  beam(){ if (!AU.ctx) return; cutNoise(2.6, 'bandpass', 1400, 500, 0.7, 0.6); cutTone('sawtooth', 75, 50, 2.6, 0.35); cutTone('sine', 1300, 500, 2.4, 0.12); },
+  boom(){ if (!AU.ctx) return; sfxBass(); cutNoise(2.4, 'lowpass', 2500, 120, 0.9, 0.5); }
+};
+
+function cutTitle(html, big = false){
+  const el = $('cutTitle'); el.innerHTML = html; el.className = '';
+  void el.offsetWidth; el.className = 'pop' + (big ? ' big' : '');
+}
+let villFaceTex = null, villFaceMat = null;
+function startCutscene(){
+  if (CUT.on) return;
+  initAudio();
+  if (!CUT.built) buildCutsceneWorld();
+  // personagens da cena
+  CUT.hero = createAvatar(myColor, myName, mySkin);
+  CUT.villain = createAvatar('#55556a', villName, { tone: 2, hair: 2, hc: 0, top: 2, gl: 2, ch: 0 });
+  for (const av of [CUT.hero, CUT.villain]){ av.shadow.visible = false; av.label.visible = false; scene.add(av.root); }
+  // ROSTO DO ADVERSÁRIO = sua tela compartilhada (recorte quadrado do centro do vídeo)
+  if (screenStream){
+    villFaceTex = new THREE.VideoTexture(screenVideo); villFaceTex.colorSpace = THREE.SRGBColorSpace;
+    villFaceTex.minFilter = THREE.LinearFilter; villFaceTex.generateMipmaps = false;
+  } else {
+    villFaceTex = canvasTex(256, 256, (g) => {
+      g.fillStyle = '#222'; g.fillRect(0, 0, 256, 256); g.fillStyle = '#ff2bd6'; g.font = '900 150px sans-serif';
+      g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillText('?', 128, 110);
+      g.fillStyle = '#fff'; g.font = '700 20px sans-serif'; g.fillText('COMPARTILHE A TELA', 128, 210);
+    });
+    toast('Dica: compartilhe a tela mostrando o adversário para o rosto dele aparecer 😈', 5000);
+  }
+  villFaceMat = new THREE.MeshBasicMaterial({ map: villFaceTex });
+  CUT.villain.headMesh.material[4] = villFaceMat;
+  CUT.villain.head.scale.setScalar(1.45);
+  CUT.saved = { fog: scene.fog.density, fogColor: scene.fog.color.getHex() };
+  scene.fog.density = 0.0045; scene.fog.color.set(0x2a0b3a);
+  CUT.fx.grp.visible = true;
+  CUT.on = true; CUT.t = 0; CUT.flags = {}; CUT.seg = -1; CUT.hidden = false; CUT.lastN = 0; CUT.shake = 0;
+  $('cutUI').classList.add('on'); $('cutTitle').innerHTML = '';
+  $('cutFade').style.opacity = 1; $('cutFlash').style.opacity = 0;
+}
+function endCutscene(){
+  if (!CUT.on) return;
+  CUT.on = false;
+  for (const av of [CUT.hero, CUT.villain]){ scene.remove(av.root); av.dispose(); }
+  CUT.hero = CUT.villain = null;
+  if (villFaceTex){ villFaceTex.dispose(); villFaceTex = null; }
+  if (villFaceMat){ villFaceMat.dispose(); villFaceMat = null; }
+  const fx = CUT.fx;
+  fx.grp.visible = false; [fx.ball, fx.aura, fx.beamCore, fx.beamGlow, fx.boom].forEach(m => m.visible = false);
+  scene.fog.density = CUT.saved.fog; scene.fog.color.setHex(CUT.saved.fogColor);
+  $('cutUI').classList.remove('on');
+  camera.position.set(player.pos.x, player.pos.y + 4, player.pos.z + 7);
+  camLook.set(player.pos.x, player.pos.y + 1.5, player.pos.z);
+}
+$('btnCutscene').addEventListener('click', (e) => { e.currentTarget.blur(); startCutscene(); });
+
+function updateCutscene(dt, tg){
+  const C = CUT, T = (C.t += dt), H = C.hero, Vn = C.villain, fx = C.fx;
+  const F = cv.F.set(CUTC.x, 75, CUTC.z);
+  const once = (k, fn) => { if (!C.flags[k]){ C.flags[k] = true; fn(); } };
+  const hp = cv.hp, vp = cv.vp, cam = cv.cam, look = cv.look;
+  let hPose = 'fly', vPose = 'fly', hPitch = 0, vPitch = 0, hRoll = 0, vRoll = 0, hYaw, vYaw, shake = 0, rate = 5, seg;
+  const purple = shockCol.setRGB(1, 0.3, 1);
+
+  // recorte quadrado do vídeo para o rosto
+  if (villFaceTex && villFaceTex.isVideoTexture && screenVideo.videoWidth){
+    const a = screenVideo.videoWidth / screenVideo.videoHeight;
+    if (a >= 1){ villFaceTex.repeat.set(1 / a, 1); villFaceTex.offset.set((1 - 1 / a) / 2, 0); }
+    else { villFaceTex.repeat.set(1, a); villFaceTex.offset.set(0, (1 - a) / 2); }
+  }
+
+  if (T < 4){                                   // 1) SOBREVOANDO A CIDADE
+    seg = 0;
+    const u = cutEase(segT(T, 0, 4));
+    hp.set(F.x - 70, F.y + 4, F.z + 30).lerp(cv.a.set(F.x - 1.8, F.y, F.z), u);
+    vp.set(F.x + 70, F.y - 2, F.z - 30).lerp(cv.a.set(F.x + 1.8, F.y, F.z), u);
+    hPitch = 1.2 * (1 - segT(T, 3.1, 3.9)); vPitch = hPitch;
+    if (T > 3.4){ hPose = 'guard'; vPose = 'guard'; }
+    cam.set(F.x - 110, F.y + 40, F.z + 110).lerp(cv.a.set(F.x - 10, F.y + 3, F.z + 16), cutEase(segT(T, 0, 4)));
+    look.copy(hp).add(vp).multiplyScalar(0.5); rate = 3;
+    once('w1', cutSfx.whoosh); once('w2', () => setTimeout(cutSfx.whoosh, 2400));
+    if (T > 0.4) once('t1', () => cutTitle('SOBRE A CIDADE…<small>TROPA DO BAGUAL • BATALHA FINAL</small>'));
+    if (T > 2.4) once('t2', () => cutTitle(`${esc(myName)} <span style="color:#ff2bd6">VS</span> ${esc(villName)}`));
+  } else if (T < 10){                           // 2) TROCA DE SOCOS NO AR
+    seg = 1;
+    const a = (T - 4) * 0.5;
+    const k = Math.floor((T - 4) / 0.38), ph = ((T - 4) / 0.38) % 1, who = k % 3;
+    cv.side.set(Math.cos(a), 0, Math.sin(a));
+    const lunge = Math.sin(ph * Math.PI) * 0.45;
+    hp.copy(F).addScaledVector(cv.side, -1.6 + (who !== 1 ? lunge : -lunge * 0.4)); hp.y += Math.sin(T * 2) * 0.3;
+    vp.copy(F).addScaledVector(cv.side, 1.6 + (who === 1 ? -lunge : lunge * 0.4)); vp.y += Math.sin(T * 2 + 1) * 0.3;
+    hPose = who === 0 ? 'punchR' : who === 2 ? 'punchL' : (ph < 0.6 ? 'hurt' : 'guard');
+    vPose = who === 1 ? 'punchR' : (ph < 0.6 ? 'hurt' : 'guard');
+    if (ph > 0.45) once('p' + k, () => {
+      cv.tmp.copy(hp).add(vp).multiplyScalar(0.5); cv.tmp.y += 1.7;
+      cutFlash(cv.tmp, 4); cutSparks(cv.tmp, 40, who === 1 ? shockCol.setRGB(1, 0.3, 0.3) : shockCol.setRGB(0.4, 0.8, 1), 9);
+      cutSfx.punch(); C.shake = 0.25;
+    });
+    cam.copy(F).add(cv.a.set(Math.cos(a + 1.3) * 9, 2 + Math.sin(T) * 1, Math.sin(a + 1.3) * 9));
+    look.copy(F); look.y += 1.4; rate = 6;
+    if (T > 4.2) once('t3', () => cutTitle('ROUND FINAL'));
+    if (T > 5.4) once('t3b', () => { $('cutTitle').innerHTML = ''; });
+  } else if (T < 11.2){                         // 3) SOCO FINAL: adversário voa longe
+    seg = 2;
+    once('dir', () => { C.dirHV.copy(C.lastV).sub(C.lastH).setY(0).normalize(); C.kbStart.copy(C.lastV); });
+    hp.copy(C.lastH); vp.copy(C.kbStart);
+    const kb = cutOut(segT(T, 10.3, 11.2));
+    hPose = T < 10.6 ? 'punchR' : 'guard'; vPose = 'hurt';
+    vp.addScaledVector(C.dirHV, kb * 24); vp.y += kb * 3; vRoll = kb * 6;
+    if (T > 10.3) once('big', () => {
+      cv.tmp.copy(C.lastV); cv.tmp.y += 1.7;
+      cutFlash(cv.tmp, 9); cutSparks(cv.tmp, 120, shockCol.setRGB(1, 0.85, 0.3), 16); sfxBass(); C.shake = 0.8;
+    });
+    cv.side.set(-C.dirHV.z, 0, C.dirHV.x);
+    cam.copy(hp).addScaledVector(C.dirHV, -5).addScaledVector(cv.side, 1.5); cam.y += 2.2;
+    look.copy(vp); look.y += 1.5; rate = 8;
+  } else if (T < 15.2){                         // 4) CARREGANDO O GOLPE
+    seg = 3;
+    hp.copy(C.lastH); vp.copy(C.kbStart).addScaledVector(C.dirHV, 24); vp.y += 3 + Math.sin(T * 3) * 0.3;
+    hPose = 'charge'; vPose = T < 13 ? 'hurt' : 'guard';
+    const p = segT(T, 11.2, 15.2);
+    shake = p * 0.22;
+    once('ch', cutSfx.charge);
+    const n = Math.ceil(attackName.length * segT(T, 11.5, 14.8));
+    if (n !== C.lastN){ C.lastN = n; if (n > 0) cutTitle(esc(attackName.slice(0, n)) + '…', true); }
+    cv.side.set(-C.dirHV.z, 0, C.dirHV.x);
+    cam.copy(hp).addScaledVector(C.dirHV, lerp(4, 2.6, p)).addScaledVector(cv.side, lerp(-4, -2.2, p)); cam.y += lerp(0.6, 1.2, p);
+    look.copy(hp); look.y += 1.3; rate = 4;
+  } else if (T < 18.2){                         // 5) DISPARO
+    seg = 4;
+    hp.copy(C.lastH);
+    vp.copy(C.kbStart).addScaledVector(C.dirHV, 24 + segT(T, 15.5, 16.6) * 5); vp.y += 3;
+    hPose = 'fire'; vPose = 'hurt'; vRoll = Math.sin(T * 30) * 0.2;
+    shake = T < 17.4 ? 0.5 : 0.1;
+    once('fire', () => { cutTitle(esc(attackName) + '!!!', true); cutSfx.beam(); });
+    if (T > 16.5) once('boom', () => {
+      cv.tmp.copy(vp); cv.tmp.y += 1.6;
+      cutSparks(cv.tmp, 260, shockCol.setRGB(1, 0.6, 0.2), 22); cutFlash(cv.tmp, 16); cutSfx.boom(); C.hidden = true;
+    });
+    cv.side.set(-C.dirHV.z, 0, C.dirHV.x);
+    cv.tmp.copy(hp).add(vp).multiplyScalar(0.5);
+    cam.copy(cv.tmp).addScaledVector(cv.side, 18); cam.y += 4;
+    look.copy(cv.tmp); look.y += 1.5; rate = 5;
+  } else {                                      // 6) VITÓRIA
+    seg = 5;
+    hp.copy(C.lastH); hp.y += segT(T, 18.2, 23) * 2;
+    hPose = 'victory';
+    once('win', () => {
+      cutTitle(`🏆 VITÓRIA!<small>${esc(myName)} venceu ${esc(villName)}</small>`);
+      sfxVictory(); cv.tmp.copy(hp); cv.tmp.y += 3; cutSparks(cv.tmp, 160, shockCol.setRGB(1, 0.8, 0.2), 12);
+    });
+    if (T > 19.6) once('win2', () => { cv.tmp.copy(hp); cv.tmp.y += 3; cutSparks(cv.tmp, 160, shockCol.setRGB(1, 0.3, 0.9), 12); });
+    const a = (T - 18.2) * 0.35;
+    cam.copy(hp).add(cv.a.set(Math.sin(a) * 6.5, 1.4, Math.cos(a) * 6.5));
+    look.copy(hp); look.y += 1.5; rate = 3;
+  }
+
+  // posições e direções
+  if (seg <= 1){ C.lastH = C.lastH || new V3(); C.lastV = C.lastV || new V3(); C.lastH.copy(hp); C.lastV.copy(vp); }
+  hYaw = Math.atan2(vp.x - hp.x, vp.z - hp.z); vYaw = Math.atan2(hp.x - vp.x, hp.z - vp.z);
+  if (seg === 0){ const d = cv.b.set(F.x - hp.x, 0, F.z - hp.z); if (d.lengthSq() > 4) hYaw = Math.atan2(d.x, d.z); }
+  if (seg === 5){ hYaw = Math.atan2(camera.position.x - hp.x, camera.position.z - hp.z); }
+  H.root.position.copy(hp); H.root.rotation.set(hPitch, hYaw, hRoll);
+  Vn.root.position.copy(vp); Vn.root.rotation.set(vPitch, vYaw, vRoll);
+  Vn.root.visible = !C.hidden;
+  animateAvatar(H, { pose: hPose, anim: 'idle', emote: 0, speed: 0 }, dt, tg);
+  animateAvatar(Vn, { pose: vPose, anim: 'idle', emote: 0, speed: 0 }, dt, tg);
+  H.root.updateMatrixWorld(true);
+
+  // mãos do herói (para bola e feixe)
+  const hands = cv.hands.copy(H.elbowR.localToWorld(cv.a.set(0, -0.4, 0))).add(H.elbowL.localToWorld(cv.b.set(0, -0.4, 0))).multiplyScalar(0.5);
+
+  // aura + bola de energia
+  const charging = seg === 3, firing = seg === 4;
+  fx.aura.visible = charging || (firing && T < 17.4);
+  if (fx.aura.visible){
+    fx.aura.position.copy(hp); fx.aura.position.y += 1.25;
+    const fl = 1 + Math.sin(tg * 25) * 0.05;
+    fx.aura.scale.set(1.1 * fl, 1.9 * fl, 1.1 * fl);
+    fx.aura.material.opacity = 0.1 + Math.random() * 0.06;
+  }
+  fx.ball.visible = charging || (firing && T < 15.5);
+  if (fx.ball.visible){
+    const p = charging ? segT(T, 11.2, 15.0) : 1;
+    fx.ball.position.copy(hands);
+    fx.ball.scale.setScalar((0.12 + p * 0.5) * (1 + Math.sin(tg * 40) * 0.08));
+    if (charging && Math.random() < 0.6){                                     // energia sendo puxada
+      cv.tmp.copy(hands).add(cv.a.set(Math.random() - 0.5, Math.random() - 0.5, Math.random() - 0.5).multiplyScalar(4));
+      cutSparks(cv.tmp, 1, shockCol.setRGB(0.4, 0.8, 1), 0.5);
+      const d = fx.spData[(fx.spIdx + fx.spData.length - 1) % fx.spData.length]; d.v.copy(hands).sub(cv.tmp).multiplyScalar(2.2); d.life = 0.45;
+    }
+  }
+  // feixe
+  const beamOn = firing && T < 18.2;
+  fx.beamCore.visible = fx.beamGlow.visible = beamOn;
+  if (beamOn){
+    const grow = cutOut(segT(T, 15.2, 15.55)), fade = 1 - segT(T, 17.4, 18.2);
+    cv.tmp.copy(vp); cv.tmp.y += 1.6;
+    const end = cv.b.copy(hands).lerp(cv.tmp, grow);
+    const dir = cv.a.subVectors(end, hands); const len = Math.max(0.01, dir.length());
+    const mid = cv.side.copy(hands).add(end).multiplyScalar(0.5);
+    for (const [m, r] of [[fx.beamCore, 0.42], [fx.beamGlow, 1.1]]){
+      m.position.copy(mid); m.quaternion.setFromUnitVectors(Y_AXIS, dir.normalize());
+      const rr = r * fade * (1 + Math.sin(tg * 50 + r) * 0.08);
+      m.scale.set(rr, len, rr);
+    }
+    fx.beamCore.material.opacity = fade;
+    if (Math.random() < 0.5) cutSparks(end, 4, shockCol.setRGB(0.5, 0.85, 1), 8);
+  }
+  // explosão
+  fx.boom.visible = T > 16.5 && T < 18.2;
+  if (fx.boom.visible){
+    const e = cutOut(segT(T, 16.5, 17.7));
+    fx.boom.position.copy(vp); fx.boom.position.y += 1.6;
+    fx.boom.scale.setScalar(1 + e * 12); fx.boom.material.opacity = (1 - e) * 0.75;
+  }
+  updateCutFx(dt);
+
+  // câmera (corte seco quando muda de cena)
+  if (seg !== C.seg){ C.seg = seg; camera.position.copy(cam); cutLook.copy(look); }
+  else { const k = 1 - Math.exp(-rate * dt); camera.position.lerp(cam, k); cutLook.lerp(look, k); }
+  C.shake = Math.max(0, (C.shake || 0) - dt * 2);
+  const sh = Math.max(shake, C.shake);
+  if (sh > 0) camera.position.add(cv.a.set((Math.random() - 0.5) * sh, (Math.random() - 0.5) * sh, (Math.random() - 0.5) * sh));
+  camera.lookAt(cutLook);
+
+  // fades: entrada, clarão branco da explosão, saída
+  $('cutFade').style.opacity = Math.max(1 - segT(T, 0, 0.6), segT(T, 22.2, 23));
+  $('cutFlash').style.opacity = T > 16.5 ? Math.max(0, 1 - (T - 16.5) / 0.7) : 0;
+  if (T >= 23) endCutscene();
+}
+const Y_AXIS = new V3(0, 1, 0);
+
+$('btnStart').addEventListener('click', () => {
+  initAudio();
+  $('start').classList.add('gone');
+  burstConfetti(160, 0, 9, -8, 10);
+  toast('🎉 Bem-vindo ao baile! Aperte 1–4 para dançar');
+});
+
+/* =====================================================================
+   LOOP PRINCIPAL
+   ===================================================================== */
+const clock = new THREE.Clock();
+let netAcc = 0;
+function loop(){
+  requestAnimationFrame(loop);
+  const dt = Math.min(clock.getDelta(), 0.05);
+  const t = clock.elapsedTime;
+  updateAudio(dt, t);
+  if (!CUT.on) updatePlayer(dt);
+  animateAvatar(player.av, { anim: player.anim, emote: player.emote, speed: player.speedN }, dt, t);
+  updateRemotes(dt, t);
+  updateWorld(dt, t);
+  if (CUT.on) updateCutscene(dt, t); else updateCamera(dt, t);
+  netAcc += dt;
+  if (netAcc > 1 / 15){ netAcc = 0; if (NET.conns.size) broadcast(myStateMsg()); }
+  composer.render();
+}
+
+resize();
+updatePlayerList();
+netInit();
+loop();
+</script>
+</body>
+</html>
